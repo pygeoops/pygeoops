@@ -50,7 +50,9 @@ version = {attr = "pygeoops.__version__"}
 packages = ["pygeoops"]
 
 [tool.ty.src]
-exclude = ["local_ignore"]
+# docs/code excluded: documentation examples, keep type narrowing out of the
+# rendered docs (see .pre-commit-config.yaml).
+exclude = ["local_ignore", "docs/code"]
 
 [tool.ty.analysis]
 # Same modules as the former mypy "ignore_missing_imports" overrides:

@@ -21,6 +21,8 @@ repos:
   # an isolated hook environment. Run pre-commit inside pygeoops-dev.
   # On CI this hook is skipped (pre-commit.ci can't run system hooks);
   # ty runs there via .github/workflows/ty.yml in the same conda env.
+  # docs/code is excluded: these are documentation examples, and adding type
+  # narrowing there would leak into the rendered docs.
   - repo: local
     hooks:
       - id: ty
@@ -28,3 +30,4 @@ repos:
         entry: ty check
         language: system
         types: [python]
+        exclude: ^docs/code/

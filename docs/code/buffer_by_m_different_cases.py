@@ -2,7 +2,7 @@
 
 import matplotlib.pyplot as plt
 from figures import BLUE, GRAY, W
-from shapely import LineString, MultiPolygon, Polygon
+from shapely import LineString
 from shapely.plotting import plot_line, plot_polygon
 
 import pygeoops
@@ -18,7 +18,6 @@ ax1.set_title("Positive M values")
 
 line = LineString([[6, 9, 1], [0, 7, 1.5], [0, 0, 1.5], [5, 0, 3]])
 buffer = pygeoops.buffer_by_m(line)
-assert isinstance(buffer, Polygon | MultiPolygon)
 plot_polygon(buffer, ax=ax1, color=BLUE, alpha=0.3)
 plot_line(line, ax=ax1, color=GRAY, alpha=0.7)
 
@@ -29,7 +28,6 @@ ax2.set_title("Zero M value")
 
 line = LineString([[6, 9, 1], [0, 7, 0], [0, 0, 1.5], [5, 0, 3]])
 buffer = pygeoops.buffer_by_m(line)
-assert isinstance(buffer, Polygon | MultiPolygon)
 plot_polygon(buffer, ax=ax2, color=BLUE, alpha=0.3)
 plot_line(line, ax=ax2, color=GRAY, alpha=0.7)
 
@@ -40,7 +38,6 @@ ax3.set_title("Negative M value")
 
 line = LineString([[6, 9, 1], [0, 7, -1.5], [0, 0, 1.5], [5, 0, 3]])
 buffer = pygeoops.buffer_by_m(line)
-assert isinstance(buffer, Polygon | MultiPolygon)
 plot_polygon(buffer, ax=ax3, color=BLUE, alpha=0.3)
 plot_line(line, ax=ax3, color=GRAY, alpha=0.7)
 
