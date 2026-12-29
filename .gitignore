@@ -14,3 +14,4 @@ docs/api
 pygeoops.egg-info/
 htmlcov/
 tmp/
+.env
