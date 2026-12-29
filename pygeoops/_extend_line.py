@@ -1,13 +1,15 @@
 import math
+
+import numpy as np
 import shapely
-from shapely import box, LineString, MultiLineString, MultiPolygon, Polygon, Point
+from shapely import LineString, MultiLineString, MultiPolygon, Point, Polygon, box
+from shapely.geometry.base import BaseGeometry
 
 
 def extend_line_by_distance(
     line: LineString, start_distance: float, end_distance: float
 ) -> LineString:
-    """
-    Extends a line with the specified distances.
+    """Extends a line with the specified distances.
 
     Args:
         line (LineString): The line to extend.
@@ -37,10 +39,9 @@ def extend_line_by_distance(
 
 def extend_line_to_geometry(
     line: LineString | MultiLineString,
-    extend_to: LineString | MultiLineString | MultiPolygon | Polygon,
+    extend_to: BaseGeometry,
 ) -> LineString | MultiLineString:
-    """
-    Extends a line to (the boundaries of) a given geometry.
+    """Extends a line to (the boundaries of) a given geometry.
 
     Args:
         line (Union[LineString, MultiLineString]): The line(s) to extend.
@@ -134,8 +135,7 @@ def _find_closest_extend_point(
     p2: tuple[float, float],
     extend_to: LineString | MultiLineString,
 ) -> tuple[float, float]:
-    """
-    Find the closest point on the geometry line that can be extended to.
+    """Find the closest point on the geometry line that can be extended to.
 
     Args:
         p1 (Tuple[float, float]): point 1 of the segment to extend.
@@ -164,17 +164,19 @@ def _find_closest_extend_point(
         return p2
     else:
         # Find the intersection point closest to input point p2.
-        intersection_points = shapely.points(intersection_points)
+        intersection_pts = shapely.points(intersection_points)
+        assert isinstance(intersection_pts, np.ndarray)
         p2_point = Point(p2)
-        points_sorted_by_distance = sorted(intersection_points, key=p2_point.distance)
-        return points_sorted_by_distance[0].coords[0]
+        # Remark: argmin returns the first occurrence of the minimum, so the result is
+        # the same as sorted(..., key=p2_point.distance)[0].
+        closest_idx = np.argmin(shapely.distance(p2_point, intersection_pts))
+        return intersection_pts[closest_idx].coords[0]
 
 
 def _extend_segment_by_distance(
     p1: tuple[float, float], p2: tuple[float, float], distance: float
 ) -> tuple[tuple[float, float], tuple[float, float]]:
-    """
-    Extends the segment by the distance specified.
+    """Extends the segment by the distance specified.
 
     Args:
         p1 (Tuple[float, float]): the first point of the segment
@@ -199,8 +201,7 @@ def _extend_segment_by_distance(
 def _extend_segment_by_ratio(
     p1: tuple[float, float], p2: tuple[float, float], ratio: float
 ) -> tuple[tuple[float, float], tuple[float, float]]:
-    """
-    Extends the segment by a ratio.
+    """Extends the segment by a ratio.
 
     Args:
         p1 (Tuple[float, float]): the first point of the segment
@@ -226,8 +227,7 @@ def _extend_segment_to_bbox(
     p2: tuple[float, float],
     bbox: tuple[float, float, float, float],
 ) -> tuple[tuple[float, float], tuple[float, float]]:
-    """
-    Extends a segment so both points are on the boundaries of a given bounding box.
+    """Extends a segment so both points are on the boundaries of a given bounding box.
 
     Args:
         p1 (Tuple[float, float]): The first point of the segment.
@@ -276,15 +276,16 @@ def _extend_segment_to_bbox(
         )
 
         # Make sure the point belonging to the first input param is first in result.
-        p_extended1 = next(iter(points_sorted_by_distance[0].coords))
-        p_extended2 = next(iter(points_sorted_by_distance[1].coords))
+        coords_extended1 = points_sorted_by_distance[0].coords[0]
+        coords_extended2 = points_sorted_by_distance[1].coords[0]
+        p_extended1 = (coords_extended1[0], coords_extended1[1])
+        p_extended2 = (coords_extended2[0], coords_extended2[1])
         if p1[0] < p2[0]:
             if p_extended1[0] < p_extended2[0]:
                 return (p_extended1, p_extended2)
             else:
                 return (p_extended2, p_extended1)
+        elif p_extended1[0] > p_extended2[0]:
+            return (p_extended1, p_extended2)
         else:
-            if p_extended1[0] > p_extended2[0]:
-                return (p_extended1, p_extended2)
-            else:
-                return (p_extended2, p_extended1)
+            return (p_extended2, p_extended1)

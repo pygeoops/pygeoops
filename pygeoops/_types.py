@@ -1,13 +1,18 @@
 import enum
 import math
+from typing import TypeAlias
 
+import numpy as np
 import shapely
+from shapely.geometry.base import BaseGeometry
+
+# A 0-dim ndarray containing a single geometry. Functions that accept a geometry
+# as input also accept this; the geometry is extracted with _extract_0dim_ndarray.
+ZeroDimGeometryArray: TypeAlias = np.ndarray[tuple[()], np.dtype[np.object_]]
 
 
 class GeometryType(enum.Enum):
-    """
-    Enumeration of the different geometry types.
-    """
+    """Enumeration of the different geometry types."""
 
     MISSING = -1
     GEOMETRY = 0
@@ -54,8 +59,7 @@ class GeometryType(enum.Enum):
 
     @classmethod
     def _missing_(cls, value):
-        """
-        Expand options in the Geometrytype() constructor.
+        """Expand options in the Geometrytype() constructor.
 
         Args:
             value (Union[str, int, GeometryType]):
@@ -73,7 +77,7 @@ class GeometryType(enum.Enum):
         return super()._missing_(value)
 
     @property
-    def empty(self) -> str:
+    def empty(self) -> BaseGeometry:
         """Get an empty geometry instance of this type."""
         base_wkb_id = self.value % 1000
         if base_wkb_id == 1:
@@ -188,9 +192,7 @@ class GeometryType(enum.Enum):
 
 
 class PrimitiveType(enum.Enum):
-    """
-    Enumeration of the different existing primitive types of a geometry.
-    """
+    """Enumeration of the different existing primitive types of a geometry."""
 
     GEOMETRY = 0
     POINT = 1

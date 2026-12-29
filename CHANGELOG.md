@@ -1,6 +1,35 @@
 # CHANGELOG
 
-## 0.5.0 (???)
+## 0.7.0 (yyyy-mm-dd)
+
+### Improvements
+
+- Improve typing information by using ty as type checker (#167)
+
+## 0.6.1 (2026-12-29)
+
+### Bugs fixed
+
+- Avoid error in `centerline` for very small (< 1e-8 wide) polygons (#155)
+- Avoid gaps in result of `centerline` for long narrow polygons since 0.5.0 (#163)
+
+## 0.6.0 (2025-11-02)
+
+### Deprecations and compatibility notes
+
+- Deprecate `explode` -> please use `shapely.get_parts` (#140)
+
+### Improvements
+
+- Add `buffer_by_m` function (#139)
+- Add `get_parts_recursive` function (#140)
+
+### Bugs fixed
+
+- Avoid errors in `centerline` for some specific polygons (#132)
+- Avoid errors in `centerline` with `extend` for some specific polygons (#133)
+
+## 0.5.0 (2025-03-30)
 
 ### Improvements
 
@@ -9,9 +38,14 @@
 - Add option to function `centerline` to extend it to the polygon boundary (#87)
 - Improve logging of geos warnings in `difference_all` (#77)
 - Add more context to errors raised by `centerline` (#116)
-- Change minimal python version to 3.9 (#84)
+- Change minimal python version to 3.10 (#121)
 - Use ruff instead of black for formatting + use mypy (#78)
 - Enable extra linter checks like pydocstyle and pyupgrade (#85)
+
+### Bugs fixed
+
+- Fix `centerline` error for very narrow polygons (#117)
+- Fix `centerline` error for polygons that have points very close together (#127)
 
 ## 0.4.0 (2023-10-31)
 

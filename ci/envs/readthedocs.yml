@@ -3,7 +3,7 @@ channels:
   - conda-forge
 dependencies:
   - python =3.12
-  - pip
+  - pip  # Is apparently needed even though there are no pip packages specified
   # required
   - geopandas-base >=0.12.1
   - numpy
@@ -13,7 +13,8 @@ dependencies:
   # optional
   - simplification
   # docs
-  - sphinx
+  - matplotlib-base
   - pydata-sphinx-theme
-  - pip:
-    - sphinx-automodapi
+  - sphinx
+  - sphinx-automodapi
+  - sphinx-copybutton

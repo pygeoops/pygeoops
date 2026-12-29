@@ -1,16 +1,15 @@
-"""
-Module containing utilities to create/manipulate grids.
-"""
+"""Module containing utilities to create/manipulate grids."""
 
 import logging
 import math
-import numpy as np
+from typing import Any, cast
 
-from numpy.typing import NDArray
-from geopandas import GeoDataFrame
+import numpy as np
 import shapely
 import shapely.ops
-from shapely import Polygon
+from geopandas import GeoDataFrame
+from numpy.typing import NDArray
+from shapely.geometry.base import BaseGeometry
 
 # Get a logger...
 logger = logging.getLogger(__name__)
@@ -20,9 +19,8 @@ def create_grid(
     total_bounds: tuple[float, float, float, float],
     nb_columns: int,
     nb_rows: int,
-) -> NDArray[Polygon]:
-    """
-    Creates a grid with tiles of the width and height specified.
+) -> NDArray[np.object_]:
+    """Creates a grid with tiles of the width and height specified.
 
     Args:
         total_bounds (Tuple[float, float, float, float]): bounds of the grid to be
@@ -31,7 +29,7 @@ def create_grid(
         nb_rows (int): number of rows the grid should have.
 
     Returns:
-        NDArray[Polygon]: ndarray with tiles.
+        NDArray[np.object_]: ndarray with tiles.
     """
     xmin, ymin, xmax, ymax = total_bounds
     width = (xmax - xmin) / nb_columns
@@ -44,9 +42,8 @@ def create_grid3(
     total_bounds: tuple[float, float, float, float],
     width: float,
     height: float,
-) -> NDArray[Polygon]:
-    """
-    Creates a grid with tiles of the width and height specified.
+) -> NDArray[np.object_]:
+    """Creates a grid with tiles of the width and height specified.
 
     Args:
         total_bounds (Tuple[float, float, float, float]): bounds of the grid to be
@@ -57,11 +54,11 @@ def create_grid3(
             grid will have. Defaults to None, so no rounding.
 
     Returns:
-        NDArray[Polygon]: ndarray with tiles.
+        NDArray[np.object_]: ndarray with tiles.
     """
     xmin, ymin, xmax, ymax = total_bounds
-    rows = int(math.ceil((ymax - ymin) / height))
-    cols = int(math.ceil((xmax - xmin) / width))
+    rows = math.ceil((ymax - ymin) / height)
+    cols = math.ceil((xmax - xmin) / width)
 
     polygons = []
     cell_left = xmin
@@ -97,9 +94,8 @@ def create_grid2(
     total_bounds: tuple[float, float, float, float],
     nb_squarish_tiles: int,
     nb_squarish_tiles_max: int | None = None,
-) -> NDArray[Polygon]:
-    """
-    Creates a grid with about the indicated number of ~square tiles.
+) -> NDArray[np.object_]:
+    """Creates a grid with about the indicated number of ~square tiles.
 
     Args:
         total_bounds (Tuple[float, float, float, float]): bounds of the grid to be
@@ -108,7 +104,7 @@ def create_grid2(
         nb_squarish_tiles_max (int, optional): the maximum number of tiles.
 
     Returns:
-        NDArray[Polygon]: ndarray with tiles.
+        NDArray[np.object_]: ndarray with tiles.
     """
     # Check input
     if nb_squarish_tiles <= 0:
@@ -151,8 +147,7 @@ def create_grid2(
 
 
 def split_tiles(input_tiles: GeoDataFrame, nb_tiles_wanted: int) -> GeoDataFrame:
-    """
-    Split tiles till the number of tiles approaches nb_tiles_wanted.
+    """Split tiles till the number of tiles approaches nb_tiles_wanted.
 
     For tiles that are split, any values in additional attribute columns in the
     GeoDataFrame will be retained in the result.
@@ -177,7 +172,9 @@ def split_tiles(input_tiles: GeoDataFrame, nb_tiles_wanted: int) -> GeoDataFrame
         # For this tile, as long as the curr_nb_tiles_ratio_todo is not 1, keep
         # splitting
         curr_nb_tiles_ratio_todo = nb_tiles_ratio_target
-        curr_tiles_being_split = [tile.geometry]
+        geometry = tile.geometry
+        assert isinstance(geometry, BaseGeometry)
+        curr_tiles_being_split = [geometry]
         while curr_nb_tiles_ratio_todo > 1:
             # Check in how many parts the tiles are split in this iteration
             divisor = 0
@@ -214,18 +211,17 @@ def split_tiles(input_tiles: GeoDataFrame, nb_tiles_wanted: int) -> GeoDataFrame
                                 (xmin - 1, ymin + 2 * height / 3),
                             ]
                         )
+                elif width > height:
+                    split_line = shapely.LineString(
+                        [(xmin + width / 2, ymin - 1), (xmin + width / 2, ymax + 1)]
+                    )
                 else:
-                    if width > height:
-                        split_line = shapely.LineString(
-                            [(xmin + width / 2, ymin - 1), (xmin + width / 2, ymax + 1)]
-                        )
-                    else:
-                        split_line = shapely.LineString(
-                            [
-                                (xmin - 1, ymin + height / 2),
-                                (xmax + 1, ymin + height / 2),
-                            ]
-                        )
+                    split_line = shapely.LineString(
+                        [
+                            (xmin - 1, ymin + height / 2),
+                            (xmax + 1, ymin + height / 2),
+                        ]
+                    )
                 tmp_tiles_after_split.extend(
                     shapely.ops.split(tile_to_split, split_line).geoms
                 )
@@ -233,7 +229,9 @@ def split_tiles(input_tiles: GeoDataFrame, nb_tiles_wanted: int) -> GeoDataFrame
 
         # Copy the tile parts to the result and retain possible other columns
         for tile_split_part in curr_tiles_being_split:
-            result_tiles.append(tile._replace(geometry=tile_split_part))
+            # tile is a namedtuple, but the pandas stubs type its attributes too
+            # loosely, so cast to Any to be able to call _replace
+            result_tiles.append(cast("Any", tile)._replace(geometry=tile_split_part))
 
     # We should be ready
     return GeoDataFrame(data=result_tiles, crs=input_tiles.crs)

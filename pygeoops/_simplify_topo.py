@@ -1,16 +1,14 @@
-"""
-Module containing utilities regarding operations on geoseries.
-"""
+"""Module containing utilities regarding operations on geoseries."""
 
 import logging
 import warnings
 
-from geopandas import GeoSeries
 import numpy as np
-from numpy.typing import NDArray
 import shapely
-from shapely.geometry.base import BaseGeometry
 import topojson
+from geopandas import GeoSeries
+from numpy.typing import NDArray
+from shapely.geometry.base import BaseGeometry
 
 import pygeoops
 from pygeoops import GeometryType, PrimitiveType
@@ -26,9 +24,8 @@ def simplify_topo(
     algorithm: str = "rdp",
     lookahead: int = 8,
     keep_points_on: BaseGeometry | None = None,
-) -> BaseGeometry | NDArray[BaseGeometry] | GeoSeries | None:
-    """
-    Applies simplify while retaining common boundaries between all input geometries.
+) -> BaseGeometry | NDArray[np.object_] | GeoSeries | None:
+    """Applies simplify while retaining common boundaries between all input geometries.
 
     Args:
         geometry (geometry, GeoSeries or arraylike): a geometry, GeoSeries or arraylike.
@@ -114,6 +111,7 @@ def simplify_topo(
         topo.output["arcs"] = [list(geom.coords) for geom in topolines_simpl.geoms]
     else:
         # For rdp, only overwrite the lines that have a valid result
+        assert isinstance(topolines_simpl, shapely.MultiLineString)
         for index in range(len(topo.output["arcs"])):
             # If the result of the simplify is a point, keep original
             topoline_simpl = topolines_simpl.geoms[index].coords
@@ -162,4 +160,6 @@ def simplify_topo(
     if isinstance(geometry, GeoSeries):
         return topo_simpl_gdf.geometry
     else:
-        return topo_simpl_gdf.geometry.array.to_numpy()
+        result_geometry = topo_simpl_gdf.geometry
+        assert isinstance(result_geometry, GeoSeries)
+        return result_geometry.array.to_numpy()

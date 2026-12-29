@@ -29,7 +29,7 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         dev: [false]
-        python: ["3.10", "3.11", "3.12", "3.13"]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
         env: ["latest"]
         include:
           - env: minimal
@@ -39,27 +39,27 @@ jobs:
           - env: latest-no-optional-deps
             os: ubuntu-latest
             dev: false
-            python: "3.12"
+            python: "3.13"
           - env: dev-deps
             os: ubuntu-latest
             dev: false
-            python: "3.12"
+            python: "3.13"
           - env: latest
             os: macos-latest
             dev: false
-            python: "3.12"
+            python: "3.13"
           - env: latest
             os: windows-latest
             dev: false
-            python: "3.12"
+            python: "3.13"
             
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Conda environment with Micromamba
-        uses: mamba-org/setup-micromamba@v2
+        uses: mamba-org/setup-micromamba@v3
         with:
-          micromamba-version: '1.4.9-0'
+          micromamba-version: '2.10.0-0'
           environment-file: ci/envs/${{ matrix.env }}.yml
           create-args: >-
             python=${{ matrix.python }}
@@ -69,5 +69,4 @@ jobs:
         run: |
           pytest --color=yes --cov=pygeoops --cov-append --cov-report term-missing --cov-report xml tests/
 
-      - uses: codecov/codecov-action@v5
-      
+      - uses: codecov/codecov-action@v7

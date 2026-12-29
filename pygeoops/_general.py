@@ -1,20 +1,21 @@
 import copy
 import math
+import warnings
+from collections.abc import Iterable
 
-from geopandas import GeoSeries
 import numpy as np
-from numpy.typing import NDArray, ArrayLike
 import pyproj
 import shapely
+from geopandas import GeoSeries
+from numpy.typing import ArrayLike, NDArray
 from shapely.geometry.base import BaseGeometry, BaseMultipartGeometry
 
 import pygeoops
-from pygeoops._types import GeometryType, PrimitiveType
+from pygeoops._types import GeometryType, PrimitiveType, ZeroDimGeometryArray
 
 
 def collect(geometries) -> BaseGeometry | None:
-    """
-    Collects a list of geometries to one (multi)geometry.
+    """Collects a list of geometries to one (multi)geometry.
 
     Elements in the list that are None or empty geometries are dropped.
 
@@ -243,9 +244,8 @@ def _collection_extract(
 def _collection_extract_old(
     geometry,
     primitivetype: int | PrimitiveType | ArrayLike | None = None,
-) -> BaseGeometry | NDArray[BaseGeometry] | None:
-    """
-    Extracts the parts from the input that comply with the type specified.
+) -> BaseGeometry | NDArray[np.object_] | GeoSeries | None:
+    """Extracts the parts from the input that comply with the type specified.
 
     Args:
         geometry (geometry, GeoSeries or arraylike): geometry or arraylike.
@@ -258,8 +258,8 @@ def _collection_extract_old(
             invalid.
 
     Returns:
-        Union[BaseGeometry, NDArray[BaseGeometry], None]: geometry or array of
-            geometries containing only parts of the primitive type specified.
+        Union[BaseGeometry, NDArray[np.object_], GeoSeries, None]: geometry or array
+            of geometries containing only parts of the primitive type specified.
     """
     if geometry is None:
         return None
@@ -388,8 +388,7 @@ def _collection_extract(
 
 
 def empty(geometrytype: int | GeometryType | None) -> BaseGeometry | None:
-    """
-    Generate an empty geometry of the type specified.
+    """Generate an empty geometry of the type specified.
 
     Args:
         geometrytype (GeometryType or int): geometrytype or geometrytype id of the empty
@@ -406,18 +405,20 @@ def empty(geometrytype: int | GeometryType | None) -> BaseGeometry | None:
     return geometrytype.empty
 
 
-def explode(geometry: BaseGeometry | None) -> NDArray[BaseGeometry] | None:
-    """
-    Dump all (multi)geometries in the input to one list of single geometries.
+def explode(geometry: BaseGeometry | None) -> NDArray[np.object_] | None:
+    """Return the parts of the input as an array.
 
     Args:
         geometry (BaseGeometry, optional): geometry to explode.
 
     Returns:
-        Optional[NDArray[BaseGeometry]]: array of simple geometries or None if the input
-            was None.
+        Optional[NDArray[np.object_]]: array with the parts of the input geometry or
+            None if the input was None.
 
     """
+    warnings.warn(
+        "Deprecated: use shapely.get_parts() instead", DeprecationWarning, stacklevel=2
+    )
     if geometry is None:
         return None
     return shapely.get_parts(geometry)
@@ -448,9 +449,105 @@ def force_geometrytype(
 """
 
 
-def get_primitivetype_id(geometry) -> int | NDArray[np.number]:
+def format_short(geometry: BaseGeometry | None) -> str:
+    """Formats a geometry with only the first point included for display.
+
+    Args:
+        geometry (BaseGeometry, optional): The geometry to format.
+
+    Returns:
+        str: A string representation of the geometry including only the first point.
     """
-    Determines for each input geometry which is the primitive type of the geometry.
+    if geometry is None:
+        return "None"
+
+    if isinstance(geometry, shapely.Point):
+        return f"POINT({geometry.x} {geometry.y})"
+    elif isinstance(geometry, (shapely.LinearRing | shapely.LineString)):
+        first_point = shapely.get_point(geometry, 0)
+        return (
+            f"{type(geometry).__name__.upper()}({first_point.x} {first_point.y}, ...)"
+        )
+    elif isinstance(geometry, shapely.Polygon):
+        first_point = shapely.get_point(geometry.exterior, 0)
+        return f"POLYGON({first_point.x} {first_point.y}, ...)"
+    elif isinstance(geometry, shapely.MultiPolygon):
+        first_point = shapely.get_point(shapely.get_geometry(geometry, 0).exterior, 0)
+        return f"MULTIPOLYGON(({first_point.x} {first_point.y}, ...)"
+    elif isinstance(geometry, shapely.MultiPoint):
+        if shapely.get_num_geometries(geometry) > 1:
+            first_point = shapely.get_geometry(geometry, 0)
+            return f"MULTIPOINT({first_point.x} {first_point.y}, ...)"
+        else:
+            first_point = shapely.get_geometry(geometry, 0)
+            return f"MULTIPOINT({first_point.x} {first_point.y})"
+    elif isinstance(geometry, shapely.MultiLineString):
+        first_point = shapely.get_point(shapely.get_geometry(geometry, 0), 0)
+        return f"MULTILINESTRING(({first_point.x} {first_point.y}, ...)"
+
+    # Loop till it isn't a multipart geometry anymore
+    result = ""
+    multi = False
+    while isinstance(geometry, shapely.GeometryCollection):
+        if shapely.get_num_geometries(geometry) > 1:
+            multi = True
+        result += f"{type(geometry).__name__.upper()}("
+        geometry = shapely.get_geometry(geometry, 0)
+
+    suffix = ", ...)" if multi else ")"
+    result += format_short(geometry)
+    if not result.endswith(", ...)"):
+        result += suffix
+
+    return result
+
+
+def get_parts_recursive(geometry: BaseGeometry | None):
+    """Recursively get all parts of the input till only single geometries remain.
+
+    Even if there is deep nesting of multipart geometries, all parts are extracted to
+    one flat array.
+
+    .. versionadded:: 0.6.0
+
+    Args:
+        geometry (BaseGeometry, optional): geometry to get the parts for.
+
+    Returns:
+        Optional[NDArray[BaseGeometry]]: array of simple geometries or None if the input
+            was None.
+
+    """
+    if geometry is None:
+        return None
+    if not isinstance(geometry, BaseMultipartGeometry):
+        return np.array([geometry])
+
+    parts = shapely.get_parts(geometry)
+    while True:
+        new_parts = []
+        multi_found = False
+        for part in parts:
+            if isinstance(part, BaseMultipartGeometry):
+                # Multipart geometry -> get its parts as well
+                subparts = shapely.get_parts(part)
+                new_parts.append(subparts)
+                multi_found = True
+            else:
+                new_parts.append([part])
+
+        if multi_found:
+            # At least one multipart geometry found -> continue
+            parts = np.concatenate(new_parts)
+        else:
+            # No more multipart geometries found -> stop
+            break
+
+    return parts
+
+
+def get_primitivetype_id(geometry) -> int | NDArray[np.number]:
+    """Determines for each input geometry which is the primitive type of the geometry.
 
     Args:
         geometry (geometry, GeoSeries or arraylike): geometry or arraylike.
@@ -472,11 +569,10 @@ def get_primitivetype_id(geometry) -> int | NDArray[np.number]:
 
         # Overwrite primitivetype with 0 for geometrycollections
         primitivetype_id[collections_mask] = 0
+    elif isinstance(geometry, shapely.GeometryCollection):
+        primitivetype_id = 0
     else:
-        if isinstance(geometry, shapely.GeometryCollection):
-            primitivetype_id = 0
-        else:
-            primitivetype_id = shapely.get_dimensions(geometry) + 1
+        primitivetype_id = shapely.get_dimensions(geometry) + 1
 
     return primitivetype_id
 
@@ -486,8 +582,7 @@ def _is_arraylike(a) -> bool:
 
 
 def make_valid(geometry, keep_collapsed: bool = True, only_if_invalid: bool = False):
-    """
-    Make the input geometry valid.
+    """Make the input geometry valid.
 
     If the input geometry is already valid, it will be returned. If the geometry must be
     split into multiple parts of the same type to be made valid, a multi-part geometry
@@ -521,12 +616,11 @@ def make_valid(geometry, keep_collapsed: bool = True, only_if_invalid: bool = Fa
             result = np.array(geometry)
             result[~is_valid] = _make_valid(result[~is_valid], keep_collapsed)
             result = _extract_0dim_ndarray(result)
+        # No make_valid needed, but copy because we're supposed to return a copy
+        elif not hasattr(geometry, "__len__"):
+            result = copy.deepcopy(geometry)
         else:
-            # No make_valid needed, but copy because we're supposed to return a copy
-            if not hasattr(geometry, "__len__"):
-                result = copy.deepcopy(geometry)
-            else:
-                result = np.array(geometry)
+            result = np.array(geometry)
 
     else:
         result = _make_valid(geometry, keep_collapsed)
@@ -551,12 +645,11 @@ def _make_valid(geometry, keep_collapsed: bool = True):
 
 
 def remove_inner_rings(
-    geometry: shapely.Polygon | shapely.MultiPolygon | None,
+    geometry: shapely.Polygon | shapely.MultiPolygon | ZeroDimGeometryArray | None,
     min_area_to_keep: float,
     crs: str | pyproj.CRS | None,
 ) -> shapely.Polygon | shapely.MultiPolygon | None:
-    """
-    Remove (small) inner rings from a (multi)polygon.
+    """Remove (small) inner rings from a (multi)polygon.
 
     Args:
         geometry (Union[shapely.Polygon, shapely.MultiPolygon, None]): polygon geometry.
@@ -606,7 +699,7 @@ def remove_inner_rings(
             else:
                 geod = crs.get_geod()
                 assert geod is not None
-                ring_area, ring_perimeter = geod.geometry_area_perimeter(ring)
+                ring_area, _ = geod.geometry_area_perimeter(ring)
 
             # If ring area small, skip it, otherwise keep it
             if abs(ring_area) <= min_area_to_keep:
@@ -637,10 +730,9 @@ def remove_inner_rings(
 
 
 def subdivide(
-    geometry: BaseGeometry, num_coords_max: int = 1000
-) -> NDArray[BaseGeometry]:
-    """
-    Divide the input geometry to smaller parts using rectilinear lines.
+    geometry: BaseGeometry | ZeroDimGeometryArray, num_coords_max: int = 1000
+) -> NDArray[np.object_]:
+    """Divide the input geometry to smaller parts using rectilinear lines.
 
     Args:
         geometry (geometry): the geometry to subdivide.
@@ -670,5 +762,6 @@ def subdivide(
         input_primitivetype_id = pygeoops.get_primitivetype_id(geometry)
         assert isinstance(input_primitivetype_id, int | np.integer)
         geom_divided = pygeoops.collection_extract(geom_divided, input_primitivetype_id)
-        geom_divided = geom_divided[~shapely.is_empty(geom_divided)]
-        return geom_divided
+        assert isinstance(geom_divided, np.ndarray)
+
+        return geom_divided[~shapely.is_empty(geom_divided)]

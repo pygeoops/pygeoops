@@ -1,5 +1,7 @@
 .. currentmodule:: pygeoops
 
+.. _api-reference:
+
 =============
 API Reference
 =============
@@ -11,6 +13,7 @@ methods implemented in PyGeoOps. All classes and function exposed in
 .. autosummary::
    :toctree: api/
 
+   buffer_by_m
    centerline
    collect
    collection_extract
@@ -20,9 +23,9 @@ methods implemented in PyGeoOps. All classes and function exposed in
    difference_all
    difference_all_tiled
    empty
-   explode
    extend_line_by_distance
-   extend_line_to_polygon
+   extend_line_to_geometry
+   get_parts_recursive
    make_valid
    remove_inner_rings
    simplify

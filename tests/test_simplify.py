@@ -6,9 +6,9 @@ import geopandas as gpd
 import numpy as np
 import pytest
 import shapely
+import test_helper
 
 import pygeoops
-import test_helper
 
 
 def test_simplify_basic_lang():
@@ -215,8 +215,8 @@ def test_simplify_invalid_geometry():
         tolerance=1,
     )
     assert geom_simplified is not None
-    assert geom_simplified.is_valid
     assert isinstance(geom_simplified, shapely.MultiPolygon)
+    assert geom_simplified.is_valid
     assert len(geom_simplified.geoms) == 2
     assert shapely.get_num_coordinates(geom_simplified) < shapely.get_num_coordinates(
         poly
@@ -246,8 +246,8 @@ def test_simplify_invalid_geometry():
         tolerance=1,
     )
     assert geom_simplified is not None
-    assert geom_simplified.is_valid
     assert isinstance(geom_simplified, shapely.MultiPolygon)
+    assert geom_simplified.is_valid
     assert len(geom_simplified.geoms) == 3
 
 
@@ -255,6 +255,20 @@ def test_simplify_invalid_params():
     with pytest.raises(ValueError, match="Unsupported algorithm specified: invalid"):
         pygeoops.simplify(
             geometry=shapely.LineString([(0, 0), (10, 10), (20, 20)]),
+            tolerance=1,
+            algorithm="invalid_algorithm",
+        )
+
+    # Points return early without being simplified, but the algorithm must still
+    # be validated: previously an unsupported algorithm was silently accepted for
+    # point inputs because the algorithm check in _simplify was unreachable.
+    with pytest.raises(ValueError, match="Unsupported algorithm specified: invalid"):
+        pygeoops.simplify(
+            geometry=shapely.Point(0, 0), tolerance=1, algorithm="invalid_algorithm"
+        )
+    with pytest.raises(ValueError, match="Unsupported algorithm specified: invalid"):
+        pygeoops.simplify(
+            geometry=shapely.MultiPoint([(0, 0), (10, 10)]),
             tolerance=1,
             algorithm="invalid_algorithm",
         )
@@ -293,6 +307,7 @@ def test_simplify_keep_points_on(tmp_path, algorithm, tolerance):
 
     # Without keep_points_on
     poly_simpl = pygeoops.simplify(poly_input, algorithm=algorithm, tolerance=tolerance)
+    assert isinstance(poly_simpl, shapely.Polygon)
     output_path = tmp_path / f"{__name__}_{algorithm}_simpl.png"
     test_helper.plot([poly_simpl], output_path)
 
@@ -306,6 +321,7 @@ def test_simplify_keep_points_on(tmp_path, algorithm, tolerance):
         tolerance=tolerance,
         keep_points_on=keep_points_on_line,
     )
+    assert isinstance(poly_simpl_keep, shapely.Polygon)
     output_path = tmp_path / f"{__name__}_{algorithm}_simpl_keep.png"
     test_helper.plot([poly_simpl_keep], output_path)
 

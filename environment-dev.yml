@@ -2,13 +2,12 @@ name: pygeoops-dev
 channels:
   - conda-forge
 dependencies:
-  - python=3.12
-  - pip
+  - python =3.13
   # required
-  - geopandas-base>=0.12.1
-  - numpy
+  - geopandas-base ==1.2.1  # Pin to keep API stable for ty checks.
+  - numpy ==2.5.5           # Pin to keep API stable for ty checks.
   - pyproj
-  - shapely>1
+  - shapely ==2.2.0         # Pin to keep API stable for ty checks.
   - topojson
   # optional
   - simplification
@@ -21,12 +20,9 @@ dependencies:
   - pytest
   - pytest-cov
   # linting
-  - mypy==1.15.0
   - pre-commit
-  - ruff==0.9.10
-  # docs
-  # Restrict sphinx version to < 6 to avoid logo error
-  - sphinx<6
-  - pydata-sphinx-theme
+  - ruff ==0.17.8
+  - ty ==1.4.0
   - pip:
-    - sphinx-automodapi==0.13
+      - types-geopandas ==1.2.1.20261226  # Pin the typeshed stubs to keep API stable for ty checks.
+      - types-shapely ==2.2.0.20261224    # Pin the typeshed stubs to keep API stable for ty checks.

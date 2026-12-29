@@ -1,27 +1,29 @@
-from geopandas import GeoSeries
+from typing import Any, cast
+
 import numpy as np
 import pytest
 import shapely
 import shapely.affinity
+from geopandas import GeoSeries
 from shapely import from_wkt
 
 import pygeoops
 
 
 def get_testdata() -> tuple[
-    shapely.Point, list[shapely.Geometry], list[tuple[str, str]]
+    shapely.Point, list[shapely.Geometry | None], list[tuple[float, float]]
 ]:
     # Viewpoint
     viewpoint = shapely.Point(10, 20)
 
     # Prepare visible_geom data
-    data = [
-        ["Geom EMPTY", np.nan, np.nan, shapely.Polygon()],
-        ["Geom None", np.nan, np.nan, None],
-        ["NE_SE", 315.0, 45.0, from_wkt("POLYGON((1 1, 1 -1, 2 -1, 2 1, 1 1))")],
-        ["NE, y=0", 0.0, 45.0, from_wkt("POLYGON((1 0, 1 1, 2 1, 2 0, 1 0))")],
-        ["NW", 135.0, 180.0, from_wkt("POLYGON((-1 0, -1 1, -2 1, -2 0, -1 0))")],
-        ["NW_SE", 135.0, 315.0, from_wkt("POLYGON((-1 1, -1 0.5, 1 -1, -3 1, -1 1))")],
+    data: list[tuple[str, float, float, shapely.Geometry | None]] = [
+        ("Geom EMPTY", np.nan, np.nan, shapely.Polygon()),
+        ("Geom None", np.nan, np.nan, None),
+        ("NE_SE", 315.0, 45.0, from_wkt("POLYGON((1 1, 1 -1, 2 -1, 2 1, 1 1))")),
+        ("NE, y=0", 0.0, 45.0, from_wkt("POLYGON((1 0, 1 1, 2 1, 2 0, 1 0))")),
+        ("NW", 135.0, 180.0, from_wkt("POLYGON((-1 0, -1 1, -2 1, -2 0, -1 0))")),
+        ("NW_SE", 135.0, 315.0, from_wkt("POLYGON((-1 1, -1 0.5, 1 -1, -3 1, -1 1))")),
     ]
     visible_geoms = [
         shapely.affinity.translate(row[3], xoff=viewpoint.x, yoff=viewpoint.y)
@@ -125,7 +127,9 @@ def test_view_angles_geometries(input_type):
     """
     viewpoint, visible_geoms, expected_angles = get_testdata()
     if input_type == "geoseries":
-        visible_geoms = GeoSeries(visible_geoms)
+        # A GeoSeries accepts None geometries at runtime (treated as missing), but
+        # the geopandas stubs don't allow None elements
+        visible_geoms = GeoSeries(cast("Any", visible_geoms))
     elif input_type == "ndarray":
         visible_geoms = np.array(visible_geoms)
 

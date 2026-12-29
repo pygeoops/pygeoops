@@ -1,15 +1,15 @@
 import logging
 import math
+from typing import cast
 
-from geopandas import GeoSeries
 import numpy as np
-from numpy.typing import NDArray
 import shapely
+from geopandas import GeoSeries
+from numpy.typing import NDArray
 from shapely.geometry.base import BaseGeometry
 
-from pygeoops._general import _extract_0dim_ndarray
 from pygeoops import _extend_line
-
+from pygeoops._general import _extract_0dim_ndarray, format_short
 
 logger = logging.getLogger(__name__)
 
@@ -20,18 +20,17 @@ def centerline(
     min_branch_length: float = -1,
     simplifytolerance: float = -0.25,
     extend: bool = False,
-) -> BaseGeometry | NDArray[BaseGeometry] | GeoSeries | None:
-    """
-    Calculates an approximated centerline for a polygon.
+) -> BaseGeometry | NDArray[np.object_] | GeoSeries | None:
+    """Calculates an approximated centerline for a polygon.
 
     Negative values for the algorithm parameters will result in an automatic
     optimisation based on the average geometry width for each input geometry.
 
     Alternative name: medial axis.
 
-    Example output:
+    Example output with default parameters (grey: original polygon, blue: centerline):
 
-    |centerline_L_shape|
+    .. plot:: code/centerline_basic.py
 
     Args:
         geometry (geometry, GeoSeries or arraylike): a geometry, GeoSeries or arraylike.
@@ -62,8 +61,13 @@ def centerline(
         geometry, GeoSeries or array_like: the centerline for each of the input
             geometries.
 
-    .. |centerline_L_shape| image:: ../_static/images/centerline_fancy_Lshape.png
-        :alt: Centerline of a fancy L shaped polygon
+    Examples:
+        These are some more visualisation of centerlines calculated with some different
+        options specified.
+
+        .. plot:: code/centerline_options.py
+
+
     """
     if geometry is None:
         return None
@@ -113,16 +117,16 @@ def _centerline(
         if densify_distance != 0:
             if densify_distance > 0:
                 max_segment_length = densify_distance
-            elif _compactness(geom) < 0.001:
-                # Very compact/narrow geometry, so densify_distance is not useful
+            elif _compactness(geom) < 1e-6:
+                # Sliver geometry: densify_distance is not useful
                 max_segment_length = 0
             else:
                 # Automatically determine length
                 average_width = _average_width(geom)
                 max_segment_length = abs(densify_distance) * average_width
-                factor_increase = (
-                    geom.length / max_segment_length
-                ) / shapely.get_num_coordinates(geom)
+                factor_increase = (geom.length / max_segment_length) / int(
+                    shapely.get_num_coordinates(geom)
+                )
                 max_factor_increase = 10
                 if factor_increase > max_factor_increase:
                     # Too large increase in number of points, cap to max_factor_increase
@@ -130,9 +134,43 @@ def _centerline(
 
             if max_segment_length > 0:
                 geom_for_voronoi = shapely.segmentize(geom, max_segment_length)
+                if geom_for_voronoi is None or geom_for_voronoi.is_empty:
+                    # If segmentize returned an empty geometry, keep the original
+                    geom_for_voronoi = geom
 
-        # Determine envelope of voronoi + calculate voronoi edges
-        voronoi_edges = shapely.voronoi_polygons(geom_for_voronoi, only_edges=True)
+                # If the area changed > 10%, keep the original geometry
+                min_area = min(geom.area, geom_for_voronoi.area)
+                max_area = max(geom.area, geom_for_voronoi.area)
+                if (max_area - min_area) / max_area > 0.1:
+                    geom_for_voronoi = geom
+
+        # Remove repeated points, as Voronoi does not like them
+        try:
+            geom_for_voronoi_dedup = shapely.remove_repeated_points(
+                geom_for_voronoi, 1e-8
+            )
+        except shapely.errors.GEOSException as ex:
+            if "invalid number of points in linearring" in str(ex).lower():
+                # If this error occurs, try set_precision
+                geom_for_voronoi_dedup = shapely.set_precision(geom_for_voronoi, 1e-8)
+            else:
+                raise
+
+        if not geom_for_voronoi_dedup.is_empty and geom_for_voronoi_dedup.is_valid:
+            geom_for_voronoi = geom_for_voronoi_dedup
+
+        # Calculate voronoi edges
+        try:
+            voronoi_edges = shapely.voronoi_polygons(geom_for_voronoi, only_edges=True)
+        except shapely.errors.GEOSException as ex:
+            if "point array must contain" in str(ex).lower():
+                # If this error occurs, try set_precision
+                geom_for_voronoi = shapely.set_precision(geom_for_voronoi, 1e-8)
+                voronoi_edges = shapely.voronoi_polygons(
+                    geom_for_voronoi, only_edges=True
+                )
+            else:
+                raise
 
         # Only keep edges that are covered by the original geometry to remove edges
         # going to infinity,...
@@ -140,14 +178,25 @@ def _centerline(
         edges = shapely.get_parts(voronoi_edges)
         shapely.prepare(geom)
         edges = edges[shapely.contains(geom, edges)]
+        lines: shapely.LineString | shapely.MultiLineString
         if len(edges) == 1:
             lines = edges[0]
         elif len(edges) > 1:
-            lines = shapely.line_merge(shapely.multilinestrings(edges))
+            lines_merged = shapely.line_merge(shapely.multilinestrings(edges))
+            assert isinstance(
+                lines_merged, shapely.LineString | shapely.MultiLineString
+            )
+            lines = lines_merged
         else:
             # No edges within the polygon, so use intersection
             voronoi_clipped = shapely.intersection(geom, voronoi_edges)
-            lines = shapely.line_merge(voronoi_clipped)
+            # Remark: line_merge can return a degenerate geometry here (e.g. an empty
+            # GeometryCollection for an empty intersection), which is passed through
+            # as before, so no runtime narrowing is done.
+            lines = cast(
+                "shapely.LineString | shapely.MultiLineString",
+                shapely.line_merge(voronoi_clipped),
+            )
 
         # If min_branch_length != 0, remove short branches
         min_branch_length_cur = min_branch_length
@@ -157,9 +206,11 @@ def _centerline(
                 average_width = _average_width(geom)
             min_branch_length_cur = abs(min_branch_length_cur) * average_width
         if min_branch_length_cur > 0:
-            lines = _remove_short_branches_notempty(
+            lines_cleaned = _remove_short_branches_notempty(
                 line=lines, min_branch_length=min_branch_length_cur
             )
+            assert lines_cleaned is not None
+            lines = lines_cleaned
 
         # Simplify if needed
         if simplifytolerance is not None:
@@ -179,14 +230,11 @@ def _centerline(
         return lines
 
     except Exception as ex:
-        raise type(ex)(
-            f"Error for geometry at {shapely.get_point(geom, 0)}: {ex}"
-        ) from ex
+        raise type(ex)(f"Error for geometry {format_short(geom)}: {ex}") from ex
 
 
 def _average_width(geom: BaseGeometry) -> float:
-    """
-    Calculate the average width for a polygon.
+    """Calculate the average width for a polygon.
 
     Args:
         geom (BaseGeometry): the input polygon
@@ -198,8 +246,10 @@ def _average_width(geom: BaseGeometry) -> float:
 
 
 def _compactness(geom: BaseGeometry) -> float:
-    """
-    Calculate the compactness of a polygon.
+    """Calculate the compactness of a polygon.
+
+    - perfect circle: 1
+    - long, narrow, heavily indented shapes: closer to 0
 
     Is also called the Polsby-Popper index.
 
@@ -216,8 +266,7 @@ def _remove_short_branches_notempty(
     line: shapely.MultiLineString | shapely.LineString | None,
     min_branch_length: float,
 ) -> shapely.MultiLineString | shapely.LineString | None:
-    """
-    Remove all branches of the input lines shorter than min_branch_length.
+    """Remove all branches of the input lines shorter than min_branch_length.
 
     If this leads to a None or empty result, return a valid line anyway.
 
@@ -247,6 +296,9 @@ def _remove_short_branches_notempty(
     if line_cleaned is None or line_cleaned.is_empty:
         line_cleaned = line
 
+    # At this point the result is the original line or a non-empty result of
+    # _remove_short_branches, which is always a (Multi)LineString.
+    assert isinstance(line_cleaned, shapely.LineString | shapely.MultiLineString)
     return line_cleaned
 
 
@@ -254,9 +306,8 @@ def _remove_short_branches(
     line: shapely.MultiLineString | shapely.LineString | None,
     min_branch_length: float,
     remove_one_by_one: bool,
-) -> shapely.MultiLineString | shapely.LineString | None:
-    """
-    Remove all branches of the input lines shorter than min_branch_length.
+) -> shapely.MultiLineString | shapely.LineString | shapely.GeometryCollection | None:
+    """Remove all branches of the input lines shorter than min_branch_length.
 
     Args:
         line (shapely line): input line
@@ -266,13 +317,18 @@ def _remove_short_branches(
             result in an empty result.
 
     Returns:
-        Union[shapely.MultiLineString, shapely.LineString, None]: the cleaned line
+        Union[shapely.MultiLineString, shapely.LineString, shapely.GeometryCollection,
+        None]: the cleaned line. An (empty) GeometryCollection can be returned when
+        all branches were removed, as line_merge returns that for empty input.
     """
     # If line already OK or minimum branch length invalid, just return input
     if line is None or isinstance(line, shapely.LineString) or min_branch_length <= 0:
         return line
 
     # Remove short branches till there are no more short branches
+    line_cleaned: (
+        shapely.MultiLineString | shapely.LineString | shapely.GeometryCollection
+    )
     line_cleaned = shapely.normalize(line)
     while isinstance(line_cleaned, shapely.MultiLineString):
         # Loop over each line to check if we keep it, ordered by length
@@ -343,14 +399,18 @@ def _remove_short_branches(
 
         # Remove the line parts found
         if len(line_parts_to_remove) > 0:
-            line_cleaned = shapely.multilinestrings(
+            line_cleaned_multi = shapely.multilinestrings(
                 np.delete(line_cleaned_parts, line_parts_to_remove, axis=0)
             )
+            assert isinstance(line_cleaned_multi, shapely.MultiLineString)
+            line_cleaned = line_cleaned_multi
         else:
             # If no lines were removed anymore in the last pass, we are ready
             break
 
         # Merge the lines to keep again...
+        # Remark: line_merge returns an empty GeometryCollection for empty input,
+        # which is handled by the caller via the is_empty check.
         line_cleaned = shapely.line_merge(line_cleaned)
 
     return line_cleaned
