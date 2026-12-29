@@ -625,7 +625,8 @@ def test_subdivide():
     poly_complex = shapely.unary_union(MultiLineString(lines).buffer(2))
     assert len(shapely.get_parts(poly_complex)) == 1
     num_coordinates = shapely.get_num_coordinates(poly_complex)
-    assert num_coordinates == 3258
+    # Exact coordinate count can vary slightly between GEOS versions
+    assert abs(num_coordinates - 3258) <= 10
 
     # Test with complex polygon, it should be subdivided!
     num_coords_max = 1000
