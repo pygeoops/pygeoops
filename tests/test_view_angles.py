@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 import numpy as np
 import pytest
 import shapely
@@ -125,7 +127,9 @@ def test_view_angles_geometries(input_type):
     """
     viewpoint, visible_geoms, expected_angles = get_testdata()
     if input_type == "geoseries":
-        visible_geoms = GeoSeries(visible_geoms)
+        # A GeoSeries accepts None geometries at runtime (treated as missing), but
+        # the geopandas stubs don't allow None elements
+        visible_geoms = GeoSeries(cast("Any", visible_geoms))
     elif input_type == "ndarray":
         visible_geoms = np.array(visible_geoms)
 

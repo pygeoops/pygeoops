@@ -1,7 +1,14 @@
 import enum
 import math
+from typing import TypeAlias
 
+import numpy as np
 import shapely
+from shapely.geometry.base import BaseGeometry
+
+# A 0-dim ndarray containing a single geometry. Functions that accept a geometry
+# as input also accept this; the geometry is extracted with _extract_0dim_ndarray.
+ZeroDimGeometryArray: TypeAlias = np.ndarray[tuple[()], np.dtype[np.object_]]
 
 
 class GeometryType(enum.Enum):
@@ -70,7 +77,7 @@ class GeometryType(enum.Enum):
         return super()._missing_(value)
 
     @property
-    def empty(self) -> str:
+    def empty(self) -> BaseGeometry:
         """Get an empty geometry instance of this type."""
         base_wkb_id = self.value % 1000
         if base_wkb_id == 1:

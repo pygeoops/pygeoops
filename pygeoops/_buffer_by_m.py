@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 def buffer_by_m(
     geometry, quad_segs: int = 8
-) -> BaseGeometry | NDArray[BaseGeometry] | GeoSeries | None:
+) -> BaseGeometry | NDArray[np.object_] | GeoSeries | None:
     """Calculates a variable width buffer for a geometry.
 
     The buffer distance at each vertex is determined by the M value of that vertex, or
@@ -120,13 +120,8 @@ def buffer_by_m(
 def _buffer_by_m(geometry, quad_segs: int) -> BaseGeometry:
     # Determine which include kwargs to use. Using kwargs as include_m is not available
     # in all Shapely versions.
-    include_kwargs = {}
-    if SHAPELY_GTE_2_1_0 and GEOS_GTE_3_12_0 and geometry.has_m:
-        # has_m is available in Shapely >= 2.1.0 and GEOS >= 3.12.0
-        include_kwargs["include_m"] = True
-    elif geometry.has_z:
-        include_kwargs["include_z"] = True
-    else:
+    include_m = SHAPELY_GTE_2_1_0 and GEOS_GTE_3_12_0 and geometry.has_m
+    if not include_m and not geometry.has_z:
         message = "input geometry must have M or Z values for buffer distances."
         if not SHAPELY_GTE_2_1_0 or not GEOS_GTE_3_12_0:
             message += " For M, Shapely >= 2.1.0 and GEOS >= 3.12.0 are needed."
@@ -136,8 +131,13 @@ def _buffer_by_m(geometry, quad_segs: int) -> BaseGeometry:
     partial_buffers = []
     for part in get_parts_recursive(geometry):
         # Extract points and distances
-        coords = shapely.get_coordinates(part, **include_kwargs)
+        if include_m:
+            # include_m is available in Shapely >= 2.1.0 and GEOS >= 3.12.0
+            coords = shapely.get_coordinates(part, include_m=True)
+        else:
+            coords = shapely.get_coordinates(part, include_z=True)
         pts = shapely.points(coords[:, :2])
+        assert isinstance(pts, np.ndarray)
         distances = coords[:, 2]
 
         # Buffer each point by its M/Z value

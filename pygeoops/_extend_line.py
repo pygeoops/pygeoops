@@ -1,7 +1,9 @@
 import math
 
+import numpy as np
 import shapely
 from shapely import LineString, MultiLineString, MultiPolygon, Point, Polygon, box
+from shapely.geometry.base import BaseGeometry
 
 
 def extend_line_by_distance(
@@ -37,7 +39,7 @@ def extend_line_by_distance(
 
 def extend_line_to_geometry(
     line: LineString | MultiLineString,
-    extend_to: LineString | MultiLineString | MultiPolygon | Polygon,
+    extend_to: BaseGeometry,
 ) -> LineString | MultiLineString:
     """Extends a line to (the boundaries of) a given geometry.
 
@@ -162,10 +164,13 @@ def _find_closest_extend_point(
         return p2
     else:
         # Find the intersection point closest to input point p2.
-        intersection_points = shapely.points(intersection_points)
+        intersection_pts = shapely.points(intersection_points)
+        assert isinstance(intersection_pts, np.ndarray)
         p2_point = Point(p2)
-        points_sorted_by_distance = sorted(intersection_points, key=p2_point.distance)
-        return points_sorted_by_distance[0].coords[0]
+        # Remark: argmin returns the first occurrence of the minimum, so the result is
+        # the same as sorted(..., key=p2_point.distance)[0].
+        closest_idx = np.argmin(shapely.distance(p2_point, intersection_pts))
+        return intersection_pts[closest_idx].coords[0]
 
 
 def _extend_segment_by_distance(
@@ -271,8 +276,10 @@ def _extend_segment_to_bbox(
         )
 
         # Make sure the point belonging to the first input param is first in result.
-        p_extended1 = next(iter(points_sorted_by_distance[0].coords))
-        p_extended2 = next(iter(points_sorted_by_distance[1].coords))
+        coords_extended1 = points_sorted_by_distance[0].coords[0]
+        coords_extended2 = points_sorted_by_distance[1].coords[0]
+        p_extended1 = (coords_extended1[0], coords_extended1[1])
+        p_extended2 = (coords_extended2[0], coords_extended2[1])
         if p1[0] < p2[0]:
             if p_extended1[0] < p_extended2[0]:
                 return (p_extended1, p_extended2)

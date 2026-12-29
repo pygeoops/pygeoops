@@ -1,6 +1,5 @@
 """Module to benchmark pygeoops operations."""
 
-import inspect
 import logging
 import os
 from datetime import datetime
@@ -11,7 +10,7 @@ import geopandas as gpd
 import shapely
 
 import pygeoops
-from benchmark.benchmarker import RunResult
+from benchmark.benchmarker import RunResult, current_function_name
 from benchmark.benchmarks import testdata
 
 logger = logging.getLogger(__name__)
@@ -29,7 +28,7 @@ def _get_version() -> str:
 def buffer_by_m_lines(tmp_dir: Path) -> RunResult:
     """Buffer line geometries with variable width."""
     # Init
-    function_name = inspect.currentframe().f_code.co_name  # type: ignore[union-attr]
+    function_name = current_function_name()
     line = [[0, 0], [5, -2], [10, 2], [15, 0], [20, 5], [25, 0], [35, 0]]
     buffer_distances = [3, 4, 0, 2, 5, 2, 2]
     line_z = [[x, y, z] for (x, y), z in zip(line, buffer_distances, strict=True)]
@@ -59,7 +58,7 @@ def buffer_by_m_lines(tmp_dir: Path) -> RunResult:
 def simplify_lang(tmp_dir: Path) -> RunResult:
     """Simplify geometries using Lang algorithm with pygeoops."""
     # Init
-    function_name = inspect.currentframe().f_code.co_name  # type: ignore[union-attr]
+    function_name = current_function_name()
     input_path = testdata.TestFile.AGRIPRC_2018.get_file(tmp_dir)
     geoms_gdf = gpd.read_file(input_path, rows=nb_rows_simplify, engine="pyogrio")
     input_filtered_path = tmp_dir / f"input_{nb_rows_simplify}rows.gpkg"
@@ -68,9 +67,11 @@ def simplify_lang(tmp_dir: Path) -> RunResult:
 
     # Go!
     start_time = datetime.now()
-    geoms_gdf.geometry = pygeoops.simplify(
+    simplified = pygeoops.simplify(
         geometry=geoms_gdf.geometry, tolerance=1, algorithm="lang"
     )
+    assert isinstance(simplified, gpd.GeoSeries)
+    geoms_gdf.geometry = simplified
     operation_descr = (
         f"{function_name} on agri parcel layer BEFL (~{nb_rows_simplify} polygons)"
     )
@@ -92,7 +93,7 @@ def simplify_lang(tmp_dir: Path) -> RunResult:
 def simplify_lang_plus(tmp_dir: Path) -> RunResult:
     """Simplify geometries using Lang+ algorithm with pygeoops."""
     # Init
-    function_name = inspect.currentframe().f_code.co_name  # type: ignore[union-attr]
+    function_name = current_function_name()
     input_path = testdata.TestFile.AGRIPRC_2018.get_file(tmp_dir)
     geoms_gdf = gpd.read_file(input_path, rows=nb_rows_simplify, engine="pyogrio")
     input_filtered_path = tmp_dir / f"input_{nb_rows_simplify}rows.gpkg"
@@ -101,9 +102,11 @@ def simplify_lang_plus(tmp_dir: Path) -> RunResult:
 
     # Go!
     start_time = datetime.now()
-    geoms_gdf.geometry = pygeoops.simplify(
+    simplified = pygeoops.simplify(
         geometry=geoms_gdf.geometry, tolerance=1, algorithm="lang+"
     )
+    assert isinstance(simplified, gpd.GeoSeries)
+    geoms_gdf.geometry = simplified
     operation_descr = (
         f"{function_name} on agri parcel layer BEFL (~{nb_rows_simplify} polygons)"
     )
@@ -125,7 +128,7 @@ def simplify_lang_plus(tmp_dir: Path) -> RunResult:
 def simplify_rdp(tmp_dir: Path) -> RunResult:
     """Simplify geometries using RDP algorithm with pygeoops."""
     # Init
-    function_name = inspect.currentframe().f_code.co_name  # type: ignore[union-attr]
+    function_name = current_function_name()
     input_path = testdata.TestFile.AGRIPRC_2018.get_file(tmp_dir)
     geoms_gdf = gpd.read_file(input_path, rows=nb_rows_simplify, engine="pyogrio")
     input_filtered_path = tmp_dir / f"input_{nb_rows_simplify}rows.gpkg"
@@ -134,9 +137,11 @@ def simplify_rdp(tmp_dir: Path) -> RunResult:
 
     # Go!
     start_time = datetime.now()
-    geoms_gdf.geometry = pygeoops.simplify(
+    simplified = pygeoops.simplify(
         geometry=geoms_gdf.geometry, tolerance=1, algorithm="rdp"
     )
+    assert isinstance(simplified, gpd.GeoSeries)
+    geoms_gdf.geometry = simplified
     operation_descr = (
         f"{function_name} on agri parcel layer BEFL (~{nb_rows_simplify} polygons)"
     )
@@ -158,7 +163,7 @@ def simplify_rdp(tmp_dir: Path) -> RunResult:
 def simplify_rdp_keep_points_on(tmp_dir: Path) -> RunResult:
     """Simplify geometries using RDP algorithm with keep_points_on."""
     # Init
-    function_name = inspect.currentframe().f_code.co_name  # type: ignore[union-attr]
+    function_name = current_function_name()
     input_path = testdata.TestFile.AGRIPRC_2018.get_file(tmp_dir)
     geoms_gdf = gpd.read_file(input_path, rows=nb_rows_simplify, engine="pyogrio")
     input_filtered_path = tmp_dir / f"input_{nb_rows_simplify}rows.gpkg"
@@ -177,12 +182,14 @@ def simplify_rdp_keep_points_on(tmp_dir: Path) -> RunResult:
 
     # Go!
     start_time = datetime.now()
-    geoms_gdf.geometry = pygeoops.simplify(
+    simplified = pygeoops.simplify(
         geometry=geoms_gdf.geometry,
         tolerance=1,
         algorithm="rdp",
         keep_points_on=keep_points_on,
     )
+    assert isinstance(simplified, gpd.GeoSeries)
+    geoms_gdf.geometry = simplified
     operation_descr = (
         f"{function_name} on agri parcel layer BEFL (~{nb_rows_simplify} polygons)"
     )
@@ -204,7 +211,7 @@ def simplify_rdp_keep_points_on(tmp_dir: Path) -> RunResult:
 def simplify_rdp_geopandas(tmp_dir: Path) -> RunResult:
     """Simplify geometries using RDP algorithm with GeoPandas."""
     # Init
-    function_name = inspect.currentframe().f_code.co_name  # type: ignore[union-attr]
+    function_name = current_function_name()
     input_path = testdata.TestFile.AGRIPRC_2018.get_file(tmp_dir)
     geoms_gdf = gpd.read_file(input_path, rows=nb_rows_simplify, engine="pyogrio")
     input_filtered_path = tmp_dir / f"input_{nb_rows_simplify}rows.gpkg"
