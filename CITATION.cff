@@ -2,16 +2,16 @@ cff-version: 1.2.0
 message: If you use this software, please cite it as below.
 type: software
 title: pygeoops
-version: 0.6.0
-date-released: 2025-08-01
-doi: 10.5281/zenodo.20099988
+version: 0.6.1
+date-released: 2026-12-29
+doi: 10.5281/zenodo.25754612
 abstract: Pygeoops is a Python library with some less common geospatial operations.
 identifiers:
   - type: url
     value: 'https://pygeoops.readthedocs.io/'
     description: ReadTheDocs documentation of pygeoops
 repository-code: https://github.com/pygeoops/pygeoops
-license: GPL-3.0
+license: BSD-3-Clause
 authors:
   - given-names: Pieter
     family-names: Roggemans
