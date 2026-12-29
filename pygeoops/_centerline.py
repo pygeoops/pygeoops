@@ -124,9 +124,9 @@ def _centerline(
                 # Automatically determine length
                 average_width = _average_width(geom)
                 max_segment_length = abs(densify_distance) * average_width
-                factor_increase = (
-                    geom.length / max_segment_length
-                ) / shapely.get_num_coordinates(geom)
+                factor_increase = (geom.length / max_segment_length) / int(
+                    shapely.get_num_coordinates(geom)
+                )
                 max_factor_increase = 10
                 if factor_increase > max_factor_increase:
                     # Too large increase in number of points, cap to max_factor_increase

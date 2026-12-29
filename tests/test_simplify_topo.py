@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 import shapely
 import test_helper
+from shapely.geometry.base import BaseGeometry
 
 from pygeoops import _simplify_topo as simplify_topo
 
@@ -254,6 +255,7 @@ def test_simplify_topo_result_GeometryCollection(tmp_path):
 
     assert len(result) == len(input)
     for idx, geom_result in enumerate(result):
+        assert isinstance(geom_result, BaseGeometry)
         if idx == 0:
             assert (
                 geom_result.normalize()
