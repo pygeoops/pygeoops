@@ -103,9 +103,10 @@ ignore = [
     "PLR0911",  # Too many returns
     "PLR0912",  # Too many branches
     "PLR0915",  # Too many statements
+    "PLR0917",  # Too many positional parameters (x > 5)
     "PLR2004",  # Magic number
-    "PLW2901",  # Redefined loop name
     "PLW0603",  # Global statements are discouraged
+    "PLW2901",  # Redefined loop name
     "PLC1901",  # compare-to-empty-string
     "RUF005",  # collection-literal-concatenation
 ]
