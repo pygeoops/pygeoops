@@ -34,9 +34,11 @@ def collection_extract(tmp_dir: Path) -> RunResult:
 
     # Go!
     start_time = datetime.now()
-    geoms_gdf.geometry = pygeoops.collection_extract(
+    extracted = pygeoops.collection_extract(
         geoms_gdf.geometry, primitivetype=pygeoops.PrimitiveType.POLYGON
     )
+    assert isinstance(extracted, gpd.GeoSeries)
+    geoms_gdf.geometry = extracted
     operation_descr = f"{function_name} on agri parcel layer BEFL (~500k polygons)"
     result = RunResult(
         package=_get_package(),

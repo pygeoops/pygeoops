@@ -2,14 +2,13 @@
 Module to benchmark pygeoops operations.
 """
 
-from datetime import datetime
-import inspect
 import logging
+from datetime import datetime
 from pathlib import Path
 
 import geopandas as gpd
 
-from benchmark.benchmarker import RunResult
+from benchmark.benchmarker import RunResult, current_function_name
 from benchmark.benchmarks import testdata
 
 logger = logging.getLogger(__name__)
@@ -20,12 +19,12 @@ def _get_package() -> str:
 
 
 def _get_version() -> str:
-    return 1.0
+    return "1.0"
 
 
 def collection_extract2(tmp_dir: Path) -> RunResult:
     # Init
-    function_name = inspect.currentframe().f_code.co_name  # type: ignore[union-attr]
+    function_name = current_function_name()
     input_path = testdata.TestFile.AGRIPRC_2018.get_file(tmp_dir)
     geoms_gdf = gpd.read_file(input_path, engine="pyogrio")
 
@@ -95,7 +94,7 @@ def _collection_extract2(df, geom_type):
 
 def collection_extract3(tmp_dir: Path) -> RunResult:
     # Init
-    function_name = inspect.currentframe().f_code.co_name  # type: ignore[union-attr]
+    function_name = current_function_name()
     input_path = testdata.TestFile.AGRIPRC_2018.get_file(tmp_dir)
     geoms_gdf = gpd.read_file(input_path, engine="pyogrio")
 
