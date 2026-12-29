@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 0.7.0 (yyyy-mm-dd)
+
+### Improvements
+
+- Improve typing information by using ty as type checker (#167)
+
 ## 0.6.1 (2026-12-29)
 
 ### Bugs fixed
