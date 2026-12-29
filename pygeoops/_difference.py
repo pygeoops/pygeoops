@@ -9,10 +9,11 @@ from shapely.geometry.base import BaseGeometry
 import pygeoops
 from pygeoops import _paramvalidation as valid
 from pygeoops._general import _extract_0dim_ndarray
+from pygeoops._types import ZeroDimGeometryArray
 
 
 def difference_all_tiled(
-    geometry: BaseGeometry | None,
+    geometry: BaseGeometry | ZeroDimGeometryArray | None,
     geometries_to_subtract,
     keep_geom_type: bool | int = False,
     subdivide_coords: int = 1000,
@@ -113,7 +114,7 @@ def difference_all_tiled(
 
 
 def difference_all(
-    geometry: BaseGeometry | None,
+    geometry: BaseGeometry | ZeroDimGeometryArray | None,
     geometries_to_subtract,
     keep_geom_type: bool | int = False,
     check_intersects: bool = False,
@@ -189,7 +190,7 @@ def difference_all(
 
 def _difference_intersecting(
     geometry,
-    geometry_to_subtract: BaseGeometry | None,
+    geometry_to_subtract: BaseGeometry | ZeroDimGeometryArray | None,
     primitivetype_id: int = 0,
 ) -> BaseGeometry | NDArray[np.object_] | None:
     """Subtracts one geometry from one or more geometies.

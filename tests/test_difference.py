@@ -17,10 +17,8 @@ def test_difference_all():
     assert pygeoops.difference_all(shapely.LineString(), None) == shapely.LineString()
     assert pygeoops.difference_all(shapely.Point(), None) == shapely.Point()
     assert pygeoops.difference_all(shapely.Polygon(), None) == shapely.Polygon()
-    # A 0-dim ndarray input is supported at runtime, but not in the type signature
     assert (
-        pygeoops.difference_all(cast("Any", np.array(shapely.Polygon())), None)
-        == shapely.Polygon()
+        pygeoops.difference_all(np.array(shapely.Polygon()), None) == shapely.Polygon()
     )
 
     # Single element inputs
@@ -94,9 +92,8 @@ def test_difference_all_tiled():
     )
     assert pygeoops.difference_all_tiled(shapely.Point(), None) == shapely.Point()
     assert pygeoops.difference_all_tiled(shapely.Polygon(), None) == shapely.Polygon()
-    # A 0-dim ndarray input is supported at runtime, but not in the type signature
     assert (
-        pygeoops.difference_all_tiled(cast("Any", np.array(shapely.Polygon())), None)
+        pygeoops.difference_all_tiled(np.array(shapely.Polygon()), None)
         == shapely.Polygon()
     )
 
@@ -109,9 +106,8 @@ def test_difference_all_tiled():
     assert pygeoops.difference_all_tiled(large, small) == shapely.difference(
         large, small
     )
-    # A 0-dim ndarray input is supported at runtime, but not in the type signature
     assert pygeoops.difference_all_tiled(
-        cast("Any", np.array(large)), np.array(small)
+        np.array(large), np.array(small)
     ) == shapely.difference(large, small)
 
     # Subtract multiple geometries from single geometry
@@ -201,9 +197,8 @@ def test_difference_intersecting():
     assert difference._difference_intersecting(large, small) == shapely.difference(
         large, small
     )
-    # A 0-dim ndarray input is supported at runtime, but not in the type signature
     assert difference._difference_intersecting(
-        np.array(large), cast("Any", np.array(small))
+        np.array(large), np.array(small)
     ) == shapely.difference(large, small)
 
     # Specify keep_geom_type -> only keep points with polygon input -> empty

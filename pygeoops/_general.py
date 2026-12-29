@@ -11,7 +11,7 @@ from numpy.typing import ArrayLike, NDArray
 from shapely.geometry.base import BaseGeometry, BaseMultipartGeometry
 
 import pygeoops
-from pygeoops._types import GeometryType, PrimitiveType
+from pygeoops._types import GeometryType, PrimitiveType, ZeroDimGeometryArray
 
 
 def collect(geometries) -> BaseGeometry | None:
@@ -483,7 +483,7 @@ def _make_valid(geometry, keep_collapsed: bool = True):
 
 
 def remove_inner_rings(
-    geometry: shapely.Polygon | shapely.MultiPolygon | None,
+    geometry: shapely.Polygon | shapely.MultiPolygon | ZeroDimGeometryArray | None,
     min_area_to_keep: float,
     crs: str | pyproj.CRS | None,
 ) -> shapely.Polygon | shapely.MultiPolygon | None:
@@ -568,7 +568,7 @@ def remove_inner_rings(
 
 
 def subdivide(
-    geometry: BaseGeometry, num_coords_max: int = 1000
+    geometry: BaseGeometry | ZeroDimGeometryArray, num_coords_max: int = 1000
 ) -> NDArray[np.object_]:
     """Divide the input geometry to smaller parts using rectilinear lines.
 

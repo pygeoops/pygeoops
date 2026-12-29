@@ -580,9 +580,9 @@ def test_remove_inner_rings():
     assert len(poly_result.interiors) == 2
 
     # Apply to single Polygon, with area tolerance smaller than holes and passed as a
-    # 0 dimension ndarray (supported at runtime, but not in the type signature)
+    # 0 dimension ndarray
     poly_result = pygeoops.remove_inner_rings(
-        cast("Any", np.array(polygon_removerings_withholes)),
+        np.array(polygon_removerings_withholes),
         min_area_to_keep=1,
         crs=None,
     )
@@ -655,10 +655,7 @@ def test_subdivide():
     assert len(poly_divided) == 4
 
     # Test with complex polygon passed on as 0 dim ndarray, it should be subdivided!
-    # (0-dim ndarray input is supported at runtime, but not in the type signature)
-    poly_divided = pygeoops.subdivide(
-        cast("Any", np.array(poly_complex)), num_coords_max
-    )
+    poly_divided = pygeoops.subdivide(np.array(poly_complex), num_coords_max)
     assert isinstance(poly_divided, np.ndarray)
     assert len(poly_divided) == 4
 
