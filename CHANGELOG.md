@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## 0.6.1 (yyyy-mm-dd)
+## 0.6.1 (2026-12-29)
 
 ### Bugs fixed
 
