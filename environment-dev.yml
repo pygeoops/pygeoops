@@ -4,10 +4,10 @@ channels:
 dependencies:
   - python =3.13
   # required
-  - geopandas-base >=0.12.1
-  - numpy
+  - geopandas-base ==1.2.1  # Pin to keep API stable for ty checks.
+  - numpy ==2.5.5           # Pin to keep API stable for ty checks.
   - pyproj
-  - shapely >1
+  - shapely ==2.2.0         # Pin to keep API stable for ty checks.
   - topojson
   # optional
   - simplification
@@ -24,7 +24,5 @@ dependencies:
   - ruff ==0.17.8
   - ty ==1.4.0
   - pip:
-      # Pin the typeshed stubs: new releases can introduce new ty diagnostics,
-      # which would make CI fail unexpectedly.
-      - types-geopandas ==1.2.1.20261226  # typeshed stub for geopandas, only available on PyPI
-      - types-shapely ==2.2.0.20261224  # typeshed stub for shapely, dependency of types-geopandas
+      - types-geopandas ==1.2.1.20261226  # Pin the typeshed stubs to keep API stable for ty checks.
+      - types-shapely ==2.2.0.20261224    # Pin the typeshed stubs to keep API stable for ty checks.
