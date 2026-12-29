@@ -20,6 +20,11 @@ dependencies:
   - pytest
   - pytest-cov
   # linting
-  - mypy ==1.18.2
   - pre-commit
-  - ruff ==0.13.3
+  - ruff ==0.17.8
+  - ty ==1.4.0
+  - pip:
+      # Pin the typeshed stubs: new releases can introduce new ty diagnostics,
+      # which would make CI fail unexpectedly.
+      - types-geopandas ==1.2.1.20261226  # typeshed stub for geopandas, only available on PyPI
+      - types-shapely ==2.2.0.20261224  # typeshed stub for shapely, dependency of types-geopandas

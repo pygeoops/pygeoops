@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 import numpy as np
 import pytest
 import shapely
@@ -31,4 +33,7 @@ def test_keep_geom_type2primitivetype_id_invalid():
         valid.keep_geom_type2primitivetype_id(4, shapely.Polygon())
         valid.keep_geom_type2primitivetype_id(-1, shapely.Polygon())
     with pytest.raises(ValueError, match="Invalid type for keep_geom_type"):
-        valid.keep_geom_type2primitivetype_id("bad_type", shapely.Polygon())
+        # Intentionally invalid type to check the ValueError
+        valid.keep_geom_type2primitivetype_id(
+            cast("Any", "bad_type"), shapely.Polygon()
+        )

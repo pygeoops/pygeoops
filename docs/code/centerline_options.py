@@ -21,7 +21,9 @@ ax1.set_title("a) default")
 ax1.set_aspect("equal")
 
 poly = shapely.from_wkt(fancy_t_poly_wkt)
+assert isinstance(poly, shapely.Polygon)
 centerline = pygeoops.centerline(poly)
+assert isinstance(centerline, shapely.LineString | shapely.MultiLineString)
 plot_polygon(poly, ax=ax1, color=GRAY, alpha=0.3, add_points=False)
 plot_line(centerline, ax=ax1, color=BLUE, alpha=0.7)
 
@@ -31,7 +33,9 @@ ax2.set_title("b) extend=True")
 ax2.set_aspect("equal")
 
 poly = shapely.from_wkt(fancy_t_poly_wkt)
+assert isinstance(poly, shapely.Polygon)
 centerline = pygeoops.centerline(poly, extend=True)
+assert isinstance(centerline, shapely.LineString | shapely.MultiLineString)
 plot_polygon(poly, ax=ax2, color=GRAY, alpha=0.3, add_points=False)
 plot_line(centerline, ax=ax2, color=BLUE, alpha=0.7)
 
@@ -41,7 +45,9 @@ ax3.set_title("c) min_branch_length=-2")
 ax3.set_aspect("equal")
 
 poly = shapely.from_wkt(fancy_t_poly_wkt)
+assert isinstance(poly, shapely.Polygon)
 centerline = pygeoops.centerline(poly, extend=False, min_branch_length=-2)
+assert isinstance(centerline, shapely.LineString | shapely.MultiLineString)
 plot_polygon(poly, ax=ax3, color=GRAY, alpha=0.3, add_points=False)
 plot_line(centerline, ax=ax3, color=BLUE, alpha=0.7)
 
@@ -51,7 +57,9 @@ ax4.set_title("d) min_branch_length=-2, extend=True")
 ax4.set_aspect("equal")
 
 poly = shapely.from_wkt(fancy_t_poly_wkt)
+assert isinstance(poly, shapely.Polygon)
 centerline = pygeoops.centerline(poly, extend=True, min_branch_length=-2)
+assert isinstance(centerline, shapely.LineString | shapely.MultiLineString)
 plot_polygon(poly, ax=ax4, color=GRAY, alpha=0.3, add_points=False)
 plot_line(centerline, ax=ax4, color=BLUE, alpha=0.7)
 

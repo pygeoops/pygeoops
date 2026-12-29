@@ -12,11 +12,11 @@ from pygeoops._general import _extract_0dim_ndarray
 
 
 def difference_all_tiled(
-    geometry: BaseGeometry,
+    geometry: BaseGeometry | None,
     geometries_to_subtract,
     keep_geom_type: bool | int = False,
     subdivide_coords: int = 1000,
-) -> BaseGeometry:
+) -> BaseGeometry | None:
     """Subtracts all geometries in geometries_to_subtract from the input geometry.
 
     If the input geometry has many points, it can be subdivided in smaller parts
@@ -103,7 +103,7 @@ def difference_all_tiled(
 
     # Prepare result and return it
     if len(geom_diff) == 0:
-        result = pygeoops.empty(shapely.get_type_id(geometry))
+        result = pygeoops.empty(int(shapely.get_type_id(geometry)))
     elif len(geom_diff) == 1:
         result = geom_diff[0]
     else:
@@ -113,11 +113,11 @@ def difference_all_tiled(
 
 
 def difference_all(
-    geometry: BaseGeometry,
+    geometry: BaseGeometry | None,
     geometries_to_subtract,
     keep_geom_type: bool | int = False,
     check_intersects: bool = False,
-) -> BaseGeometry:
+) -> BaseGeometry | None:
     """Subtracts all geometries in geometries_to_subtract from the input geometry.
 
     Args:
@@ -182,15 +182,16 @@ def difference_all(
 
     # Only keep geometries of the asked primitivetype.
     geom_diff = pygeoops.collection_extract(geom_diff, output_primitivetype_id)
+    assert geom_diff is None or isinstance(geom_diff, BaseGeometry)
 
     return geom_diff
 
 
 def _difference_intersecting(
     geometry,
-    geometry_to_subtract: BaseGeometry,
+    geometry_to_subtract: BaseGeometry | None,
     primitivetype_id: int = 0,
-) -> BaseGeometry | NDArray[BaseGeometry]:
+) -> BaseGeometry | NDArray[np.object_] | None:
     """Subtracts one geometry from one or more geometies.
 
     An intersects is called before applying difference to speedup if this hasn't been
@@ -237,7 +238,7 @@ def _difference_intersecting(
 
         # Only keep geometries of the specified primitivetype.
         subtracted = pygeoops.collection_extract(subtracted, primitivetype_id)
-        assert subtracted is not None
+        assert isinstance(subtracted, np.ndarray)
 
         # Take copy of geometry so the input parameter isn't changed.
         geometry = geometry.copy()

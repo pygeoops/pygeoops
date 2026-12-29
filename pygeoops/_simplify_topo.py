@@ -24,7 +24,7 @@ def simplify_topo(
     algorithm: str = "rdp",
     lookahead: int = 8,
     keep_points_on: BaseGeometry | None = None,
-) -> BaseGeometry | NDArray[BaseGeometry] | GeoSeries | None:
+) -> BaseGeometry | NDArray[np.object_] | GeoSeries | None:
     """Applies simplify while retaining common boundaries between all input geometries.
 
     Args:
@@ -111,6 +111,7 @@ def simplify_topo(
         topo.output["arcs"] = [list(geom.coords) for geom in topolines_simpl.geoms]
     else:
         # For rdp, only overwrite the lines that have a valid result
+        assert isinstance(topolines_simpl, shapely.MultiLineString)
         for index in range(len(topo.output["arcs"])):
             # If the result of the simplify is a point, keep original
             topoline_simpl = topolines_simpl.geoms[index].coords
@@ -159,4 +160,6 @@ def simplify_topo(
     if isinstance(geometry, GeoSeries):
         return topo_simpl_gdf.geometry
     else:
-        return topo_simpl_gdf.geometry.array.to_numpy()
+        result_geometry = topo_simpl_gdf.geometry
+        assert isinstance(result_geometry, GeoSeries)
+        return result_geometry.array.to_numpy()

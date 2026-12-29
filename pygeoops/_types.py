@@ -2,6 +2,7 @@ import enum
 import math
 
 import shapely
+from shapely.geometry.base import BaseGeometry
 
 
 class GeometryType(enum.Enum):
@@ -70,7 +71,7 @@ class GeometryType(enum.Enum):
         return super()._missing_(value)
 
     @property
-    def empty(self) -> str:
+    def empty(self) -> BaseGeometry:
         """Get an empty geometry instance of this type."""
         base_wkb_id = self.value % 1000
         if base_wkb_id == 1:

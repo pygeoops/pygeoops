@@ -34,7 +34,7 @@ def simplify(
     preserve_topology: bool = True,
     preserve_common_boundaries=False,
     keep_points_on: BaseGeometry | None = None,
-) -> BaseGeometry | NDArray[BaseGeometry] | GeoSeries | None:
+) -> BaseGeometry | NDArray[np.object_] | GeoSeries | None:
     """Simplify geometry/geometries.
 
     Example of simplify on a polygon (grey: original, blue: simplified):
@@ -169,7 +169,7 @@ def _simplify(
             )
     elif algorithm == "lang":
         pass
-    elif "lang+":
+    elif algorithm == "lang+":
         simplify_lookahead_points = True
     else:
         raise ValueError(f"Unsupported algorithm specified: {algorithm}")
@@ -281,6 +281,9 @@ def simplify_polygon(
     if preserve_topology and result_poly is None:
         return polygon
 
+    assert result_poly is None or isinstance(
+        result_poly, shapely.Polygon | shapely.MultiPolygon
+    )
     return result_poly
 
 
@@ -292,7 +295,7 @@ def simplify_linestring(
     simplify_lookahead_points: bool,
     preserve_topology: bool,
     keep_points_on: BaseGeometry | None,
-) -> shapely.LineString:
+) -> shapely.LineString | None:
     # If the linestring cannot be simplified, return it
     if linestring is None or len(linestring.coords) <= 2:
         return linestring

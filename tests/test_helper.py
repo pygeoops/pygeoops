@@ -4,6 +4,7 @@ Helper functions for all tests.
 
 import os
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 import matplotlib.colors as mcolors
@@ -66,7 +67,7 @@ def get_testfile(testfile: str) -> Path:
 
 
 def plot(
-    geoms: list[BaseGeometry],
+    geoms: Iterable[BaseGeometry | None],
     output_path: Path,
     title: str | None = None,
     clean_name: bool = True,

@@ -22,7 +22,9 @@ ax1.set_title("a) default")
 ax1.set_aspect("equal")
 
 poly = shapely.from_wkt(poly_wkt)
+assert isinstance(poly, shapely.Polygon)
 simplified = pygeoops.simplify(poly, tolerance=1.0)
+assert isinstance(simplified, shapely.Polygon | shapely.MultiPolygon)
 plot_polygon(poly, ax=ax1, color=GRAY, alpha=0.3, add_points=False)
 plot_polygon(simplified, ax=ax1, alpha=0.3, color=BLUE, linewidth=3)
 
@@ -32,9 +34,11 @@ ax2.set_title("b) keep_points_on=poly.envelope.boundary")
 ax2.set_aspect("equal")
 
 poly = shapely.from_wkt(poly_wkt)
+assert isinstance(poly, shapely.Polygon)
 simplified = pygeoops.simplify(
     poly, tolerance=1.0, keep_points_on=poly.envelope.boundary
 )
+assert isinstance(simplified, shapely.Polygon | shapely.MultiPolygon)
 plot_polygon(poly, ax=ax2, color=GRAY, alpha=0.3, add_points=False)
 plot_polygon(simplified, ax=ax2, alpha=0.3, color=BLUE, linewidth=3)
 

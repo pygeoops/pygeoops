@@ -55,6 +55,7 @@ def test_simplify_topo_ducktype_GeoSeries():
     # Check result
     assert result is not None
     assert type(result) is type(input)
+    assert isinstance(result, gpd.GeoSeries)
     assert len(result) == len(input)
     # poly 1 can't be simplified and stays the same.
     assert result[0] == input[0]
@@ -204,12 +205,13 @@ def test_simplify_topo_result_mixed(tmp_path):
     # Test
     result = simplify_topo.simplify_topo(input, tolerance=1, algorithm="lang")
 
-    output_path = tmp_path / f"{__name__}_result.png"
-    test_helper.plot(result, output_path)
-
     # Check result
     assert result is not None
     assert isinstance(result, np.ndarray)
+
+    output_path = tmp_path / f"{__name__}_result.png"
+    test_helper.plot(result, output_path)
+
     assert len(result) == len(input)
     for idx, geom_result in enumerate(result):
         if idx == 0:
@@ -243,12 +245,13 @@ def test_simplify_topo_result_GeometryCollection(tmp_path):
     # Test
     result = simplify_topo.simplify_topo(input, tolerance=1, algorithm="lang")
 
-    output_path = tmp_path / f"{__name__}_result.png"
-    test_helper.plot(result, output_path)
-
     # Check result
     assert result is not None
     assert isinstance(result, np.ndarray)
+
+    output_path = tmp_path / f"{__name__}_result.png"
+    test_helper.plot(result, output_path)
+
     assert len(result) == len(input)
     for idx, geom_result in enumerate(result):
         if idx == 0:

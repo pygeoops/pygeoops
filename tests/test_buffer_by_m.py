@@ -18,6 +18,7 @@ from shapely.geometry import (
     Point,
     Polygon,
 )
+from shapely.geometry.base import BaseGeometry
 
 import pygeoops
 from pygeoops._compat import GEOS_GTE_3_12_0, SHAPELY_GTE_2_1_0
@@ -150,6 +151,8 @@ def test_buffer_by_m(
         pytest.xfail("Shapely >= 2.1.0 and GEOS >= 3.12.0 required for M values")
 
     buffer_geom = pygeoops.buffer_by_m(geometry)
+    # Single geometry input gives a single geometry (or None) as output
+    assert buffer_geom is None or isinstance(buffer_geom, BaseGeometry)
 
     # Plot for visual inspection
     output_path = tmp_path / "test_buffer_by_m.png"
@@ -163,6 +166,7 @@ def test_buffer_by_m(
     if exp_type is None:
         assert buffer_geom is None
         return
+    assert buffer_geom is not None
     if exp_type == Polygon():
         # Special case: an empty Polygon is expected as result
         assert buffer_geom.is_empty
@@ -217,7 +221,7 @@ def test_buffer_by_m_geometries(tmp_path, input_type):
             input, index=[index + start_idx for index in range(len(input))]
         )
     elif input_type == "ndarray":
-        input = np.array(input)  # type: ignore[assignment]
+        input = np.array(input)
 
     # Run test
     result = pygeoops.buffer_by_m(input)
@@ -256,9 +260,11 @@ def test_buffer_by_m_parallel():
         input, results, exp_types, exp_parts_relations, strict=True
     ):
         assert buffer_geom is not None
+        assert isinstance(buffer_geom, BaseGeometry)
         assert not buffer_geom.is_empty
         assert isinstance(buffer_geom, exp_type)
         if exp_parts_relation is not None:
+            assert isinstance(buffer_geom, MultiPolygon)
             parts = list(buffer_geom.geoms)
             if exp_parts_relation == "disjoint":
                 assert parts[0].disjoint(parts[1])

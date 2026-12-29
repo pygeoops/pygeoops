@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -16,8 +17,10 @@ def test_difference_all():
     assert pygeoops.difference_all(shapely.LineString(), None) == shapely.LineString()
     assert pygeoops.difference_all(shapely.Point(), None) == shapely.Point()
     assert pygeoops.difference_all(shapely.Polygon(), None) == shapely.Polygon()
+    # A 0-dim ndarray input is supported at runtime, but not in the type signature
     assert (
-        pygeoops.difference_all(np.array(shapely.Polygon()), None) == shapely.Polygon()
+        pygeoops.difference_all(cast("Any", np.array(shapely.Polygon())), None)
+        == shapely.Polygon()
     )
 
     # Single element inputs
@@ -75,7 +78,11 @@ def test_difference_all():
 
 def test_difference_all_invalid():
     with pytest.raises(ValueError, match="geometry should be a shapely geometry, not"):
-        pygeoops.difference_all([shapely.Polygon(), shapely.Polygon()], shapely.Point())
+        # Intentionally invalid input: a list is not a single geometry
+        pygeoops.difference_all(
+            cast("Any", [shapely.Polygon(), shapely.Polygon()]),
+            shapely.Point(),
+        )
 
 
 def test_difference_all_tiled():
@@ -87,8 +94,9 @@ def test_difference_all_tiled():
     )
     assert pygeoops.difference_all_tiled(shapely.Point(), None) == shapely.Point()
     assert pygeoops.difference_all_tiled(shapely.Polygon(), None) == shapely.Polygon()
+    # A 0-dim ndarray input is supported at runtime, but not in the type signature
     assert (
-        pygeoops.difference_all_tiled(np.array(shapely.Polygon()), None)
+        pygeoops.difference_all_tiled(cast("Any", np.array(shapely.Polygon())), None)
         == shapely.Polygon()
     )
 
@@ -101,8 +109,9 @@ def test_difference_all_tiled():
     assert pygeoops.difference_all_tiled(large, small) == shapely.difference(
         large, small
     )
+    # A 0-dim ndarray input is supported at runtime, but not in the type signature
     assert pygeoops.difference_all_tiled(
-        np.array(large), np.array(small)
+        cast("Any", np.array(large)), np.array(small)
     ) == shapely.difference(large, small)
 
     # Subtract multiple geometries from single geometry
@@ -143,6 +152,7 @@ def test_difference_all_tiled_complex_poly():
     # Now substract using difference_all
     start = datetime.now()
     result_pygeoops = pygeoops.difference_all_tiled(poly_complex, poly_substract_full)
+    assert result_pygeoops is not None
     secs_taken_diff_all = (datetime.now() - start).total_seconds()
 
     # Result should be about the same, and it should be significantly faster
@@ -156,8 +166,10 @@ def test_difference_all_tiled_complex_poly():
 
 def test_difference_all_tiled_invalid_params():
     with pytest.raises(ValueError, match="geometry should be a shapely geometry"):
+        # Intentionally invalid input: an array of geometries is not a single geometry
         pygeoops.difference_all_tiled(
-            np.array([shapely.Polygon()]), np.array([shapely.Polygon()])
+            cast("Any", np.array([shapely.Polygon()])),
+            np.array([shapely.Polygon()]),
         )
 
 
@@ -189,22 +201,23 @@ def test_difference_intersecting():
     assert difference._difference_intersecting(large, small) == shapely.difference(
         large, small
     )
+    # A 0-dim ndarray input is supported at runtime, but not in the type signature
     assert difference._difference_intersecting(
-        np.array(large), np.array(small)
+        np.array(large), cast("Any", np.array(small))
     ) == shapely.difference(large, small)
 
     # Specify keep_geom_type -> only keep points with polygon input -> empty
     assert difference._difference_intersecting(large, small, primitivetype_id=1) is None
 
     # List of input geometries, 1 geometry to subtract
-    assert (
-        difference._difference_intersecting([large, large], small).tolist()
-        == shapely.difference([large, large], small).tolist()
-    )
+    result = difference._difference_intersecting([large, large], small)
+    assert isinstance(result, np.ndarray)
+    assert result.tolist() == shapely.difference([large, large], small).tolist()
 
     # Single input geometry, list of geometry to subtract is not supported
     with pytest.raises(ValueError, match="geometry_to_subtract should be geometry"):
-        _ = difference._difference_intersecting(large, [small, small])
+        # Intentionally invalid input: a list is not a single geometry
+        _ = difference._difference_intersecting(large, cast("Any", [small, small]))
 
 
 def test_difference_intersecting_speed():

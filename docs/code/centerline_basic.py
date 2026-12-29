@@ -18,7 +18,9 @@ fancy_t_poly_wkt = (
 ax.set_aspect("equal")
 
 poly = shapely.from_wkt(fancy_t_poly_wkt)
+assert isinstance(poly, shapely.Polygon)
 centerline = pygeoops.centerline(poly)
+assert isinstance(centerline, shapely.LineString | shapely.MultiLineString)
 plot_polygon(poly, ax=ax, color=GRAY, alpha=0.3, add_points=False)
 plot_line(centerline, ax=ax, color=BLUE, alpha=0.7)
 

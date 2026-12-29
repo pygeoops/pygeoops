@@ -49,10 +49,21 @@ version = {attr = "pygeoops.__version__"}
 [tool.setuptools]
 packages = ["pygeoops"]
 
-[tool.mypy]
-[[tool.mypy.overrides]]
-module = "geofileops.*,geopandas.*,matplotlib.*,setuptools.*,simplification.*,shapely.*,topojson.*"
-ignore_missing_imports = true
+[tool.ty.src]
+exclude = ["local_ignore"]
+
+[tool.ty.analysis]
+# Same modules as the former mypy "ignore_missing_imports" overrides:
+# optional/benchmark dependencies and packages without usable type info.
+allowed-unresolved-imports = [
+    "geofileops.**",
+    "geopandas.**",
+    "matplotlib.**",
+    "setuptools.**",
+    "simplification.**",
+    "shapely.**",
+    "topojson.**",
+]
 
 [tool.pyright]
 exclude = ["local_ignore"]
@@ -70,35 +81,35 @@ extend-exclude = ["docs/conf.py", "local_ignore/*"]
 
 [tool.ruff.lint]
 select = [
-    "F",  # pyflakes
-    "E",  # pycodestyle
+    "F",      # pyflakes
+    "E",      # pycodestyle
     "W",
-    "UP",  # pyupgrade
-    "B",  # flake8-bugbear
-    "PTH",  # flake8-pathlib
-    "T10",  # flake8-debugger
+    "UP",     # pyupgrade
+    "B",      # flake8-bugbear
+    "PTH",    # flake8-pathlib
+    "T10",    # flake8-debugger
     # "SIM",  # flake8-simplify
-    "PLC",  # pylint
+    "PLC",    # pylint
     "PLE",
     "PLR",
     "PLW",
-    "PIE",  # misc lints
-    "ISC",  # implicit string concatenation
-    "TCH",  # type-checking imports
-    "C4",  # comprehensions
-    "RUF",  # Ruff-specific rules
-    "I",  # isort
-    "D",  # pydocstyle
+    "PIE",    # misc lints
+    "ISC",    # implicit string concatenation
+    "TCH",    # type-checking imports
+    "C4",     # comprehensions
+    "RUF",    # Ruff-specific rules
+    "I",      # isort
+    "D",      # pydocstyle
 ]
 
 ignore = [
     ### Intentionally disabled
-    "E402",  # module level import not at top of file
-    "E731",  # do not assign a lambda expression, use a def
-    "B006",  # mutable-argument-default
-    "B007",  # unused-loop-control-variable
-    "B009",  # get-attr-with-constant
-    "C408",  # dict literals
+    "E402",     # module level import not at top of file
+    "E731",     # do not assign a lambda expression, use a def
+    "B006",     # mutable-argument-default
+    "B007",     # unused-loop-control-variable
+    "B009",     # get-attr-with-constant
+    "C408",     # dict literals
     "PLR0913",  # Too many arguments to function call
     "PLR0911",  # Too many returns
     "PLR0912",  # Too many branches
@@ -108,7 +119,7 @@ ignore = [
     "PLW0603",  # Global statements are discouraged
     "PLW2901",  # Redefined loop name
     "PLC1901",  # compare-to-empty-string
-    "RUF005",  # collection-literal-concatenation
+    "RUF005",   # collection-literal-concatenation
 ]
 
 [tool.ruff.lint.per-file-ignores]

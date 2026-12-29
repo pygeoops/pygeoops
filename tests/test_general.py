@@ -2,6 +2,8 @@
 Tests for functionalities in _general.
 """
 
+from typing import Any, cast
+
 import geopandas as gpd
 import numpy as np
 import pytest
@@ -185,11 +187,11 @@ def test_collection_extract_geometries(input_type):
 
     # Check result
     assert result is not None
-    assert len(result) == len(input)
     if input_type == "geoseries":
         assert isinstance(result, gpd.GeoSeries)
     else:
         assert isinstance(result, np.ndarray)
+    assert len(result) == len(input)
     assert result[start_idx] == point
     assert result[start_idx + 1] == multipoint
     assert result[start_idx + 2] is None
@@ -219,6 +221,7 @@ def test_collection_extract_geometries_primitivetypes():
 
     # Check result
     assert result is not None
+    assert isinstance(result, np.ndarray)
     assert result[0] == geometrycoll
     assert result[1] == point
     assert result[2] == line
@@ -303,27 +306,41 @@ def test_explode():
     # ------------------------
     point = Point((0, 0))
     multipoint = MultiPoint([point, point])
-    assert pygeoops.explode(point).tolist() == [point]
-    assert pygeoops.explode(multipoint).tolist() == [point, point]
+    result = pygeoops.explode(point)
+    assert result is not None
+    assert result.tolist() == [point]
+    result = pygeoops.explode(multipoint)
+    assert result is not None
+    assert result.tolist() == [point, point]
 
     # Test dealing with linestrings
     # -----------------------------
     line = LineString([(0, 0), (0, 1)])
     multiline = MultiLineString([line, line])
-    assert pygeoops.explode(line).tolist() == [line]
-    assert pygeoops.explode(multiline).tolist() == [line, line]
+    result = pygeoops.explode(line)
+    assert result is not None
+    assert result.tolist() == [line]
+    result = pygeoops.explode(multiline)
+    assert result is not None
+    assert result.tolist() == [line, line]
 
     # Test dealing with Polygons
     # --------------------------
     poly = Polygon([(0, 0), (0, 1), (0, 0)])
     multipoly = MultiPolygon([poly, poly])
-    assert pygeoops.explode(poly).tolist() == [poly]
-    assert pygeoops.explode(multipoly).tolist() == [poly, poly]
+    result = pygeoops.explode(poly)
+    assert result is not None
+    assert result.tolist() == [poly]
+    result = pygeoops.explode(multipoly)
+    assert result is not None
+    assert result.tolist() == [poly, poly]
 
     # Test geometrycollection
     # -----------------------
     geometrycoll = GeometryCollection([point, line, poly])
-    assert pygeoops.explode(geometrycoll).tolist() == [point, line, poly]
+    result = pygeoops.explode(geometrycoll)
+    assert result is not None
+    assert result.tolist() == [point, line, poly]
 
 
 @pytest.mark.parametrize(
@@ -563,9 +580,11 @@ def test_remove_inner_rings():
     assert len(poly_result.interiors) == 2
 
     # Apply to single Polygon, with area tolerance smaller than holes and passed as a
-    # 0 dimension ndarray
+    # 0 dimension ndarray (supported at runtime, but not in the type signature)
     poly_result = pygeoops.remove_inner_rings(
-        np.array(polygon_removerings_withholes), min_area_to_keep=1, crs=None
+        cast("Any", np.array(polygon_removerings_withholes)),
+        min_area_to_keep=1,
+        crs=None,
     )
     assert isinstance(poly_result, Polygon)
     assert len(poly_result.interiors) == 2
@@ -602,14 +621,15 @@ def test_remove_inner_rings():
         multipoly_removerings, min_area_to_keep=3, crs=None
     )
     assert isinstance(poly_result, MultiPolygon)
-    interiors = poly_result.geoms[0].interiors  # pyright: ignore[reportOptionalMemberAccess]
+    interiors = poly_result.geoms[0].interiors
     assert len(interiors) == 1
 
 
 def test_remove_inner_rings_invalid_input():
     with pytest.raises(ValueError, match="remove_inner_rings impossible on LineString"):
+        # Intentionally invalid input: a LineString is not a (multi)polygon
         pygeoops.remove_inner_rings(
-            LineString([(0, 0), (0, 1)]), min_area_to_keep=1, crs=None
+            cast("Any", LineString([(0, 0), (0, 1)])), min_area_to_keep=1, crs=None
         )
 
 
@@ -635,7 +655,10 @@ def test_subdivide():
     assert len(poly_divided) == 4
 
     # Test with complex polygon passed on as 0 dim ndarray, it should be subdivided!
-    poly_divided = pygeoops.subdivide(np.array(poly_complex), num_coords_max)
+    # (0-dim ndarray input is supported at runtime, but not in the type signature)
+    poly_divided = pygeoops.subdivide(
+        cast("Any", np.array(poly_complex)), num_coords_max
+    )
     assert isinstance(poly_divided, np.ndarray)
     assert len(poly_divided) == 4
 
