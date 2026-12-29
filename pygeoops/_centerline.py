@@ -116,8 +116,8 @@ def _centerline(
         if densify_distance != 0:
             if densify_distance > 0:
                 max_segment_length = densify_distance
-            elif _compactness(geom) < 0.001:
-                # Very compact/narrow geometry, so densify_distance is not useful
+            elif _compactness(geom) < 1e-6:
+                # Sliver geometry: densify_distance is not useful
                 max_segment_length = 0
             else:
                 # Automatically determine length
@@ -233,6 +233,9 @@ def _average_width(geom: BaseGeometry) -> float:
 
 def _compactness(geom: BaseGeometry) -> float:
     """Calculate the compactness of a polygon.
+
+    - perfect circle: 1
+    - long, narrow, heavily indented shapes: closer to 0
 
     Is also called the Polsby-Popper index.
 

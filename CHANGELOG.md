@@ -5,6 +5,7 @@
 ### Bugs fixed
 
 - Avoid error in `centerline` for very small (< 1e-8 wide) polygons (#155)
+- Avoid gaps of result of `centerline` for long narrow polygons since 0.5.0 (#163)
 
 ## 0.6.0 (2025-11-02)
 
