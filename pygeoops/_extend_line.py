@@ -7,19 +7,25 @@ from shapely.geometry.base import BaseGeometry
 
 
 def extend_line_by_distance(
-    line: LineString, start_distance: float, end_distance: float
-) -> LineString:
+    line: LineString | None, start_distance: float, end_distance: float
+) -> LineString | None:
     """Extends a line with the specified distances.
 
     Args:
-        line (LineString): The line to extend.
+        line (LineString or None): The line to extend.
         start_distance (float): The distance to extend the start of the line
             with.
         end_distance (float): The distance to extend the end of the line with.
 
     Returns:
-        LineString: The extended line.
+        LineString: The extended line. For None input, the result is None. For empty
+            input, the empty line is returned.
     """
+    if line is None:
+        return None
+    if line.is_empty:
+        return line
+
     if start_distance == 0 and end_distance == 0:
         return line
 
@@ -38,19 +44,25 @@ def extend_line_by_distance(
 
 
 def extend_line_to_geometry(
-    line: LineString | MultiLineString,
+    line: LineString | MultiLineString | None,
     extend_to: BaseGeometry,
-) -> LineString | MultiLineString:
+) -> LineString | MultiLineString | None:
     """Extends a line to (the boundaries of) a given geometry.
 
     Args:
-        line (Union[LineString, MultiLineString]): The line(s) to extend.
+        line (Union[LineString, MultiLineString, None]): The line(s) to extend.
         extend_to (Union[LineString, MultiLineString, MultiPolygon, Polygon]): The
             geometry to extend the line to.
 
     Returns:
-        Union[LineString, MultiLineString]: The extended line.
+        Union[LineString, MultiLineString]: The extended line. For None input, the
+            result is None. For empty input, the empty line is returned.
     """
+    if line is None:
+        return None
+    if isinstance(line, LineString | MultiLineString) and line.is_empty:
+        return line
+
     if isinstance(extend_to, MultiPolygon | Polygon):
         extend_to_line = extend_to.boundary
     elif isinstance(extend_to, LineString | MultiLineString):

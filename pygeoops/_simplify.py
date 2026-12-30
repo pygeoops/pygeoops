@@ -71,7 +71,9 @@ def simplify(
 
     Returns:
         Union[BaseGeometry, NDArray[BaseGeometry], GeoSeries, None]: the
-            simplified version of the input geometry/geometries.
+            simplified version of the input geometry/geometries. If a geometry
+            collapses during simplification and preserve_topology is False, an empty
+            geometry is returned. For None input geometries, the result is also None.
 
     Examples:
         The simplify function has some advanced options to control the simplification
@@ -106,9 +108,13 @@ def simplify(
 
     # If the algorithm is rdp and no keep_points_on, use the faster shapely
     if algorithm == "rdp" and keep_points_on is None:
-        return shapely.simplify(
+        result = shapely.simplify(
             geometry, tolerance=tolerance, preserve_topology=preserve_topology
         )
+        # shapely.simplify on a GeoSeries loses the crs, so recover index and crs
+        if isinstance(geometry, GeoSeries):
+            result = GeoSeries(result, index=geometry.index, crs=geometry.crs)
+        return result
 
     # If input is arraylike, apply to all elements
     if hasattr(geometry, "__len__"):
@@ -228,7 +234,7 @@ def simplify_polygon(
     simplify_lookahead_points: bool,
     preserve_topology: bool,
     keep_points_on: BaseGeometry | None,
-) -> shapely.Polygon | shapely.MultiPolygon | None:
+) -> shapely.Polygon | shapely.MultiPolygon:
     # First simplify exterior ring
     assert polygon.exterior is not None
     exterior_simpl = simplify_coords(
@@ -275,15 +281,11 @@ def simplify_polygon(
     result_poly = general.collection_extract(
         shapely.make_valid(result_poly), primitivetype=pygeoops.PrimitiveType.POLYGON
     )
+    assert isinstance(result_poly, shapely.Polygon | shapely.MultiPolygon)
 
-    assert result_poly is None or isinstance(
-        result_poly, shapely.Polygon | shapely.MultiPolygon
-    )
-
-    # If there is no result and the topology needs to be preserved, return the
-    # original polygon. Note: collection_extract returns an empty geometry when
-    # nothing matches, so check for empty as well.
-    if preserve_topology and (result_poly is None or result_poly.is_empty):
+    # If the result is empty and the topology needs to be preserved, return the
+    # original polygon
+    if preserve_topology and result_poly.is_empty:
         return polygon
 
     return result_poly
@@ -297,7 +299,7 @@ def simplify_linestring(
     simplify_lookahead_points: bool,
     preserve_topology: bool,
     keep_points_on: BaseGeometry | None,
-) -> shapely.LineString | None:
+) -> shapely.LineString:
     # If the linestring cannot be simplified, return it
     if linestring is None or len(linestring.coords) <= 2:
         return linestring
@@ -318,7 +320,7 @@ def simplify_linestring(
             # If preserve_topology is True, return original line
             return linestring
         else:
-            return None
+            return shapely.LineString()
 
     return shapely.LineString(coords_simpl)
 

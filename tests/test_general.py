@@ -40,9 +40,18 @@ def test_collect():
     # Test dealing with None/empty input
     # ----------------------------------
     assert pygeoops.collect(None) is None
+    assert pygeoops.collect([]) is None
     assert pygeoops.collect([None]) is None
-    # Empty geometries are treated as None as well
-    assert pygeoops.collect([None, Polygon(), None, Polygon()]) is None
+    # A single remaining geometry is returned as-is, even if it is empty
+    assert pygeoops.collect([None, Polygon()]) == Polygon()
+    # If only empty geometries remain, an empty geometry of the appropriate type is
+    # returned
+    assert pygeoops.collect([None, Polygon(), None, Polygon()]) == MultiPolygon()
+    assert pygeoops.collect([Polygon(), Point()]) == GeometryCollection()
+    # Empty geometries are dropped if non-empty geometries remain
+    assert pygeoops.collect([Point((0, 0)), Polygon()]) == Point((0, 0))
+    # A single empty geometry is returned as-is
+    assert pygeoops.collect(Polygon()) == Polygon()
 
     # Test points
     # -----------
@@ -106,13 +115,24 @@ def test_collection_extract():
     assert pygeoops.collection_extract(None, 1) is None
     assert pygeoops.collection_extract([None], 1) == [None]
 
+    # None elements in array input are preserved
+    result = pygeoops.collection_extract([None, Point((0, 0))], 1)
+    assert isinstance(result, np.ndarray)
+    assert result[0] is None
+    assert result[1] == Point((0, 0))
+
+    # Empty geometry input
+    assert pygeoops.collection_extract(Polygon(), 3) == Polygon()
+    assert pygeoops.collection_extract(Polygon(), 1) == Point()
+
     # Test dealing with points
     # ------------------------
     point = Point((0, 0))
     multipoint = MultiPoint([point, point])
     assert pygeoops.collection_extract(point, 1) == point
     assert pygeoops.collection_extract(multipoint, 1) == multipoint
-    assert pygeoops.collection_extract(multipoint, 2) == LineString()
+    # No lines in a multipoint -> empty multitype of the asked type
+    assert pygeoops.collection_extract(multipoint, 2) == MultiLineString()
 
     # Test dealing with 0 dim array/scalar
     # ------------------------------------
@@ -147,7 +167,7 @@ def test_collection_extract():
     # ------------------------------------------------------
     assert pygeoops.collection_extract(np.array(point), 1) == point
     assert pygeoops.collection_extract(np.array(multipoint), 1) == multipoint
-    assert pygeoops.collection_extract(np.array(multipoint), 2) == LineString()
+    assert pygeoops.collection_extract(np.array(multipoint), 2) == MultiLineString()
 
     assert pygeoops.collection_extract(np.array(geometrycoll), 1) == point
     assert (
@@ -196,9 +216,11 @@ def test_collection_extract_geometries(input_type):
     assert len(result) == len(input)
     assert result[start_idx] == point
     assert result[start_idx + 1] == multipoint
+    # No points in these geometries -> empty point geometry: atomic input gives an
+    # empty atomic geometry, multi input an empty multitype
     assert result[start_idx + 2] == Point()
     assert result[start_idx + 3] == Point()
-    assert result[start_idx + 4] == Point()
+    assert result[start_idx + 4] == MultiPoint()
     assert result[start_idx + 5] == point
 
     # The input must not be modified
@@ -350,6 +372,11 @@ def test_explode():
     # ----------------------------------
     assert pygeoops.explode(None) is None
 
+    # Test dealing with empty input
+    result = pygeoops.explode(Polygon())
+    assert result is not None
+    assert result.tolist() == [Polygon()]
+
     # Test dealing with points
     # ------------------------
     point = Point((0, 0))
@@ -434,6 +461,9 @@ def test_get_parts_recursive():
     # Test None input
     assert pygeoops.get_parts_recursive(None) is None
 
+    # Test empty input
+    assert pygeoops.get_parts_recursive(Polygon()).tolist() == [Polygon()]
+
     # Test simple geometries
     point = Point((0, 0))
     line = LineString([(0, 0), (0, 1)])
@@ -469,6 +499,7 @@ def test_get_parts_recursive():
         (2, GeometryCollection(), 0),
         (3, np.array(Point()), 1),
         (4, np.array(GeometryCollection()), 0),
+        (5, None, 0),
     ],
 )
 def test_get_primitivetype_id(test_id, input, expected_id):
@@ -525,6 +556,8 @@ def test_is_iterable_arraylike(test_id, input, expected):
         (np.array(None), True, None),
         (shapely.box(0, 0, 5, 5), False, Polygon),
         (np.array(shapely.box(0, 0, 5, 5)), True, Polygon),
+        (Polygon(), True, Polygon),
+        (Polygon(), False, Polygon),
     ],
 )
 def test_makevalid_keep_collapsed(
@@ -572,6 +605,11 @@ def test_makevalid_keep_collapsed(
             False,
             [Polygon, Polygon],
         ),
+        (
+            [None, shapely.box(0, 0, 1, 1), Polygon()],
+            True,
+            [None, Polygon, Polygon],
+        ),
     ],
 )
 def test_makevalid_multi(
@@ -606,12 +644,21 @@ def test_makevalid_multi(
         assert isinstance(result, np.ndarray)
     assert len(result) == len(input)
     for idx in range(len(input)):
-        assert isinstance(result[idx + start_idx], exp_geometrytype[idx])
+        if exp_geometrytype[idx] is None:
+            assert result[idx + start_idx] is None
+        else:
+            assert isinstance(result[idx + start_idx], exp_geometrytype[idx])
 
 
 def test_remove_inner_rings():
     # Test with None input
     assert pygeoops.remove_inner_rings(None, min_area_to_keep=1, crs=None) is None
+
+    # Test with empty input
+    assert (
+        pygeoops.remove_inner_rings(Polygon(), min_area_to_keep=1, crs=None)
+        == Polygon()
+    )
 
     # Apply to single Polygon, with area tolerance smaller than holes
     polygon_removerings_withholes = Polygon(
@@ -682,6 +729,11 @@ def test_remove_inner_rings_invalid_input():
 
 
 def test_subdivide():
+    # Test None and invalid input
+    assert pygeoops.subdivide(None) is None
+    with pytest.raises(ValueError, match="geometry should be a shapely geometry"):
+        pygeoops.subdivide(cast("Any", [Polygon(), Polygon()]))
+
     # Prepare a complex polygon to test with
     poly_size = 1000
     poly_distance = 50
@@ -718,3 +770,19 @@ def test_subdivide():
     poly_divided = pygeoops.subdivide(poly_simple, num_coords_max)
     assert isinstance(poly_divided, np.ndarray)
     assert len(poly_divided) == 1
+
+    # Test with empty input geometry
+    poly_divided = pygeoops.subdivide(Polygon())
+    assert isinstance(poly_divided, np.ndarray)
+    assert len(poly_divided) == 1
+    assert poly_divided[0].is_empty
+
+    # Regression test: grid cells that only touch the input can yield non-polygon
+    # intersection results. These must be filtered out, not returned as None (as
+    # shapely.is_empty(None) is False, a None would survive the empty-filter).
+    poly_triangle = Polygon([(0, 0), (10, 0), (0, 10), (0, 0)])
+    poly_divided = pygeoops.subdivide(poly_triangle, num_coords_max=1)
+    assert isinstance(poly_divided, np.ndarray)
+    assert len(poly_divided) == 3
+    assert all(geom is not None for geom in poly_divided)
+    assert all(not geom.is_empty for geom in poly_divided)
