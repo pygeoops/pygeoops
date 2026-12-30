@@ -30,17 +30,16 @@ def simplify_coords_lang(
         * https://web.archive.org/web/20171005193700/http://web.cs.sunyit.edu/~poissad/projects/Curve/about_algorithms/lang.php
 
     Args:
-        coords (Union[np.ndarray, list]): list of coordinates to be simplified.
-        tolerance (float): distance tolerance to use.
-        lookahead (int, optional): the number of points to consider for removing
-            in a moving window. Defaults to 8.
-        simplify_lookahead_points (bool, optional): True to also simplify the lookahead
-            points. Defaults to False. More info available in the function description.
+        coords: List of coordinates to be simplified.
+        tolerance: Distance tolerance to use.
+        lookahead: The number of points to consider for removing in a moving window.
+            Defaults to 8.
+        simplify_lookahead_points: True to also simplify the lookahead points. Defaults
+            to False. More info available in the function description.
 
     Returns:
-        Return the coordinates kept after simplification.
-        If input coords is np.ndarray or CoordinateSequence, returns np.ndarray,
-        otherwise returns a list.
+        Return the coordinates kept after simplification. If input coords is np.ndarray
+        or CoordinateSequence, returns np.ndarray, otherwise returns a list.
     """
     # Init variables
     if isinstance(coords, np.ndarray):
@@ -80,17 +79,16 @@ def simplify_coords_lang_idx(
     description of function simplify_coords_lang.
 
     Args:
-        coords (Union[np.ndarray, list]): list of coordinates to be simplified.
-        tolerance (float): distance tolerance to use.
-        lookahead (int, optional): the number of points to consider for removing
-            in a moving window. Defaults to 8.
-        simplify_lookahead_points (bool, optional): True to also simplify the lookahead
-            points, resulting in more points being able to be removed in some cases.
-            Defaults to False.
+        coords: List of coordinates to be simplified.
+        tolerance: Distance tolerance to use.
+        lookahead: The number of points to consider for removing in a moving window.
+            Defaults to 8.
+        simplify_lookahead_points: True to also simplify the lookahead points, resulting
+            in more points being able to be removed in some cases. Defaults to False.
 
     Returns:
-        Return the indexes of coordinates that need to be kept after simplification.
-        If input coords is an np.ndarray or CoordinateSequence, returns np.ndarray,
+        Return the indexes of coordinates that need to be kept after simplification. If
+        input coords is an np.ndarray or CoordinateSequence, returns np.ndarray,
         otherwise returns a list.
     """
     # Init variables
@@ -196,15 +194,15 @@ def _point_line_distance(
     """Calculate the orthogonal distance between the point and line specified.
 
     Args:
-        point_x (float): x coordinate of the point
-        point_y (float): y coordinate of the point
-        line_x1 (float): x coordinate of the 1st point of the line
-        line_y1 (float): y coordinate of the 1st point of the line
-        line_x2 (float): x coordinate of the 2nd point of the line
-        line_y2 (float): y coordinate of the 2nd point of the line
+        point_x: X coordinate of the point.
+        point_y: Y coordinate of the point.
+        line_x1: X coordinate of the 1st point of the line.
+        line_y1: Y coordinate of the 1st point of the line.
+        line_x2: X coordinate of the 2nd point of the line.
+        line_y2: Y coordinate of the 2nd point of the line.
 
     Returns:
-        float: the orthogonal distance.
+        The orthogonal distance.
     """
     denominator = math.sqrt(
         (line_x2 - line_x1) * (line_x2 - line_x1)

@@ -62,13 +62,13 @@ class GeometryType(enum.Enum):
         """Expand options in the Geometrytype() constructor.
 
         Args:
-            value (Union[str, int, GeometryType]):
+            value:
                 * string: lookup using case insensitive name
                 * int: lookup using value
                 * GeometryType: create the same GeometryType as the one passed in
 
         Returns:
-            [GeometryType]: the corresponding GeometryType.
+            The corresponding GeometryType.
         """
         if isinstance(value, str):
             # If a string is passed in, try lookup based on case insensitive enum name

@@ -24,9 +24,9 @@ def view_angles(
     |view_angles|
 
     Args:
-        viewpoint (Geometry, GeoSeries or arraylike): the point being viewed from.
-        visible_geom (Geometry, GeoSeries or arraylike): the visible geometry to
-            calculate the view angles to. Only singlepart geometries are supported.
+        viewpoint: The point being viewed from.
+        visible_geom: The visible geometry to calculate the view angles to. Only
+            singlepart geometries are supported.
 
     Returns:
         Tuple or array of floats with for each viewpoint/visible_geom combination the
@@ -95,13 +95,13 @@ def _view_angles(
     is located in the south east of the viewpoint till the north east.
 
     Args:
-        viewpoint (Geometry): the point that is being viewed from.
-        visible_geom (Geometry): the visible geometry to calculate the
-            view angles to. Only single-type geometries are supported.
+        viewpoint: The point that is being viewed from.
+        visible_geom: The visible geometry to calculate the view angles to. Only
+            single-type geometries are supported.
 
     Returns:
-        Tuple[float, float]: the start angle and end angle for the viewpoint in degrees.
-        Values are between 0 and 360, or np.nan if no visible_geom.
+        The start angle and end angle for the viewpoint in degrees. Values are between
+        0 and 360, or np.nan if no visible_geom.
     """
     if not isinstance(viewpoint, shapely.Point):
         raise ValueError("viewpoint should be a point")

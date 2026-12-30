@@ -12,14 +12,13 @@ def extend_line_by_distance(
     """Extends a line with the specified distances.
 
     Args:
-        line (LineString or None): The line to extend.
-        start_distance (float): The distance to extend the start of the line
-            with.
-        end_distance (float): The distance to extend the end of the line with.
+        line: The line to extend.
+        start_distance: The distance to extend the start of the line with.
+        end_distance: The distance to extend the end of the line with.
 
     Returns:
-        LineString: The extended line. For None input, the result is None. For empty
-            input, the empty line is returned.
+        The extended line. For None input, the result is None. For empty input, the
+        empty line is returned.
     """
     if line is None:
         return None
@@ -50,13 +49,12 @@ def extend_line_to_geometry(
     """Extends a line to (the boundaries of) a given geometry.
 
     Args:
-        line (Union[LineString, MultiLineString, None]): The line(s) to extend.
-        extend_to (Union[LineString, MultiLineString, MultiPolygon, Polygon]): The
-            geometry to extend the line to.
+        line: The line(s) to extend.
+        extend_to: The geometry to extend the line to.
 
     Returns:
-        Union[LineString, MultiLineString]: The extended line. For None input, the
-            result is None. For empty input, the empty line is returned.
+        The extended line. For None input, the result is None. For empty input, the
+        empty line is returned.
     """
     if line is None:
         return None
@@ -110,15 +108,13 @@ def _extend_linestring_to_line(
     extended in that direction.
 
     Args:
-        linestring (LineString): the linestring to extend.
-        extend_to (Union[LineString, MultiLineString]): the boundary lines to extend the
-            linestring to.
-        extend_to_blockers (list[LineString]): If the start or end point of the
-            linestring intersects with extend_to_blockers, the linestring will not be
-            extended in that direction.
+        linestring: The linestring to extend.
+        extend_to: The boundary lines to extend the linestring to.
+        extend_to_blockers: If the start or end point of the linestring intersects with
+            extend_to_blockers, the linestring will not be extended in that direction.
 
     Returns:
-        LineString: the extended line.
+        The extended line.
     """
     line_coords = shapely.get_coordinates(linestring)
     line_result = line_coords.copy()
@@ -150,13 +146,12 @@ def _find_closest_extend_point(
     """Find the closest point on the geometry line that can be extended to.
 
     Args:
-        p1 (Tuple[float, float]): point 1 of the segment to extend.
-        p2 (Tuple[float, float]): point 2 of the segment to extend.
-        extend_to (Union[LineString, MultiLineString]): the line to extend to.
+        p1: Point 1 of the segment to extend.
+        p2: Point 2 of the segment to extend.
+        extend_to: The line to extend to.
 
     Returns:
-        Tuple[float, float]: the closest point on the extend_to line that can be
-            extended to.
+        The closest point on the extend_to line that can be extended to.
     """
     # If p2 is already on the geometry line, return p2.
     if extend_to.intersects(Point(p2)):
@@ -191,14 +186,13 @@ def _extend_segment_by_distance(
     """Extends the segment by the distance specified.
 
     Args:
-        p1 (Tuple[float, float]): the first point of the segment
-        p2 (Tuple[float, float]): the second point of the segment
-        distance (float): the distance to extend the segment with. If distance
-            < 0, the segment will be extended in the negative direction.
+        p1: The first point of the segment.
+        p2: The second point of the segment.
+        distance: The distance to extend the segment with. If distance < 0, the segment
+            will be extended in the negative direction.
 
     Returns:
-        Tuple[Tuple[float, float], Tuple[float, float]]: the segment extended by
-            the distance specified.
+        The segment extended by the distance specified.
     """
     if distance < 0:
         raise ValueError(f"distance must be >= 0, received: {distance}")
@@ -216,13 +210,12 @@ def _extend_segment_by_ratio(
     """Extends the segment by a ratio.
 
     Args:
-        p1 (Tuple[float, float]): the first point of the segment
-        p2 (Tuple[float, float]): the second point of the segment
-        ratio (float): the ratio to extend the segment with. Ratio must be >= 0.
+        p1: The first point of the segment.
+        p2: The second point of the segment.
+        ratio: The ratio to extend the segment with. Ratio must be >= 0.
 
     Returns:
-        Tuple[Tuple[float, float], Tuple[float, float]]: the segment extended by
-            the ratio specified.
+        The segment extended by the ratio specified.
     """
     if ratio < 0:
         raise ValueError(f"ratio must be >= 0, received: {ratio}")
@@ -242,15 +235,13 @@ def _extend_segment_to_bbox(
     """Extends a segment so both points are on the boundaries of a given bounding box.
 
     Args:
-        p1 (Tuple[float, float]): The first point of the segment.
-        p2 (Tuple[float, float]): The second point of the segment.
-        bbox (Tuple[float, float, float, float]): A tuple representing the
-            boundary of the bounding box to extend to in the format
-            (minx, miny, maxx, maxy).
+        p1: The first point of the segment.
+        p2: The second point of the segment.
+        bbox: A tuple representing the boundary of the bounding box to extend to in the
+            format (minx, miny, maxx, maxy).
 
     Returns:
-        Tuple[Tuple[float, float], Tuple[float, float]]: The extended segment on
-            the boundary of the bbox.
+        The extended segment on the boundary of the bbox.
     """
     minx, miny, maxx, maxy = bbox
     if p1[0] == p2[0]:  # vertical segment
