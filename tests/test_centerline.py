@@ -246,14 +246,31 @@ def test_centerline_extend_gave_errors(densify_distance):
     assert centerline is not None
 
 
-@pytest.mark.parametrize("simplifytolerance", [-0.1, 0.5])
-def test_centerline_simplifytolerance(simplifytolerance):
+@pytest.mark.parametrize(
+    "simplifytolerance, densify_distance, min_branch_length",
+    [
+        # Default densify computes average_width early; simplifytolerance reuses it
+        (-0.1, -1, -1),
+        (0.5, -1, -1),
+        # densify_distance=0 and min_branch_length=0: average_width computed at
+        # simplifytolerance step (covers line 224)
+        (-0.1, 0, 0),
+    ],
+)
+def test_centerline_simplifytolerance(
+    simplifytolerance, densify_distance, min_branch_length
+):
     """Test centerline with positive and negative simplifytolerance.
 
     Negative values trigger automatic tolerance calculation based on average width.
     """
     poly = shapely.from_wkt("POLYGON ((0 0, 0 10, 10 10, 10 0, 0 0))")
-    centerline = pygeoops.centerline(poly, simplifytolerance=simplifytolerance)
+    centerline = pygeoops.centerline(
+        poly,
+        simplifytolerance=simplifytolerance,
+        densify_distance=densify_distance,
+        min_branch_length=min_branch_length,
+    )
     assert centerline is not None
     assert isinstance(centerline, BaseGeometry)
 

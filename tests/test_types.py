@@ -219,3 +219,12 @@ def test_primitivetype_dimensions(primitive_type, expected_dimensions):
 def test_primitivetype_shapely_type_ids(primitive_type, expected_type_ids):
     """Test the shapely_type_ids property of PrimitiveType."""
     assert primitive_type.shapely_type_ids == expected_type_ids
+
+
+def test_primitivetype_missing_invalid_value():
+    """Test PrimitiveType._missing_ with an invalid non-string value.
+
+    Covers the super()._missing_(value) fallback path.
+    """
+    with pytest.raises(ValueError, match="999 is not a valid PrimitiveType"):
+        _ = PrimitiveType(999)
