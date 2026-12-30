@@ -178,6 +178,22 @@ def test_simplify_input_geoseries(preserve_common_boundaries: bool):
         assert len(simplified_line.coords) == 2
 
 
+@pytest.mark.parametrize("algorithm", ["rdp", "lang"])
+def test_simplify_input_geoseries_crs(algorithm: str):
+    """Regression test: simplify must preserve the crs of a GeoSeries input.
+
+    The rdp fast path returns the shapely result directly, which loses the crs.
+    """
+    poly = shapely.Polygon([(0, 0), (0, 10), (10, 10), (10, 0), (0, 0)])
+    input = gpd.GeoSeries([poly, poly], index=[5, 9], crs="EPSG:31370")
+
+    result = pygeoops.simplify(geometry=input, algorithm=algorithm, tolerance=0.1)
+
+    assert isinstance(result, gpd.GeoSeries)
+    assert result.index.to_list() == [5, 9]
+    assert result.crs == input.crs
+
+
 def test_simplify_invalid_geometry():
     # Test Polygon simplification, with invalid exterior ring
     poly = shapely.Polygon(
@@ -355,6 +371,12 @@ def test_simplify_None():
     result = pygeoops.simplify([None], 1)
     assert result == [None]
 
+    # Test simplify on empty geometry input
+    for algorithm in ["rdp", "lang"]:
+        result = pygeoops.simplify(shapely.Polygon(), 1, algorithm=algorithm)
+        assert isinstance(result, shapely.Polygon)
+        assert result.is_empty
+
 
 @pytest.mark.parametrize(
     "algorithm, tolerance", [("lang", 10), ("lang+", 10), ("vw", 50)]
@@ -380,11 +402,12 @@ def test_simplify_preservetopology(algorithm, tolerance):
     assert isinstance(geom_simplified, shapely.Polygon)
     assert poly.equals(geom_simplified) is True
 
-    # If preserve_topology False, the polygon becomes None
+    # If preserve_topology False, the polygon collapses to an empty geometry
     geom_simplified = pygeoops.simplify(
         geometry=poly,
         algorithm=algorithm,
         tolerance=tolerance,
         preserve_topology=False,
     )
-    assert geom_simplified is None
+    assert isinstance(geom_simplified, shapely.Polygon | shapely.MultiPolygon)
+    assert geom_simplified.is_empty

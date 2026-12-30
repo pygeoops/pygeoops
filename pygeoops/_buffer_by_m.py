@@ -52,7 +52,8 @@ def buffer_by_m(
 
     Returns:
         geometry, GeoSeries or array_like: the buffer for each of the input
-            geometries.
+            geometries. For None input geometries, the result is also None. For empty
+            input geometries, an empty Polygon is returned.
 
     Examples:
         An example of buffering a single LineString with M values:
@@ -117,7 +118,12 @@ def buffer_by_m(
         return result
 
 
-def _buffer_by_m(geometry, quad_segs: int) -> BaseGeometry:
+def _buffer_by_m(geometry, quad_segs: int) -> BaseGeometry | None:
+    if geometry is None:
+        return None
+    if geometry.is_empty:
+        return Polygon()
+
     # Determine which include kwargs to use. Using kwargs as include_m is not available
     # in all Shapely versions.
     include_m = SHAPELY_GTE_2_1_0 and GEOS_GTE_3_12_0 and geometry.has_m

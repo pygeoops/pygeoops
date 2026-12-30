@@ -141,6 +141,20 @@ from pygeoops._general import _extract_0dim_ndarray
             MultiPolygon,
             "disjoint",
         ),
+        (
+            "Empty line input",
+            LineString(),
+            "Z",
+            Polygon(),
+            None,
+        ),
+        (
+            "Empty polygon input",
+            Polygon(),
+            "Z",
+            Polygon(),
+            None,
+        ),
     ],
 )
 def test_buffer_by_m(
@@ -237,6 +251,33 @@ def test_buffer_by_m_geometries(tmp_path, input_type):
         test_helper.plot(
             [result[start_idx + test_idx], input[start_idx + test_idx]], output_path
         )
+
+
+@pytest.mark.parametrize("input_type", ["geoseries", "ndarray", "list"])
+def test_buffer_by_m_geometries_none_empty(input_type):
+    """None and empty elements in array input give None and an empty Polygon."""
+    line = LineString([[0, 6, 1], [0, 0, 2], [10, 0, 2], [13, 5, 4]])
+    input = [None, LineString(), line]
+    start_idx = 0
+    if input_type == "geoseries":
+        # For geoseries, also check if the indexers are retained!
+        start_idx = 5
+        input = gpd.GeoSeries(
+            input, index=[index + start_idx for index in range(len(input))]
+        )
+    elif input_type == "ndarray":
+        input = np.array(input)
+
+    result = pygeoops.buffer_by_m(input)
+
+    if input_type == "geoseries":
+        assert isinstance(result, gpd.GeoSeries)
+    else:
+        assert isinstance(result, np.ndarray)
+    assert result[start_idx] is None
+    assert result[start_idx + 1] == Polygon()
+    assert isinstance(result[start_idx + 2], Polygon)
+    assert not result[start_idx + 2].is_empty
 
 
 def test_buffer_by_m_parallel():

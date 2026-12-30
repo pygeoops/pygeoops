@@ -48,6 +48,8 @@ from pygeoops import _extend_line
             0,
             LineString([(1, 1), (2, 2)]),
         ),
+        ("None input", None, 1, 1, None),
+        ("Empty line input", LineString(), 1, 1, LineString()),
     ],
 )
 def test_extend_line_by_distance(desc, line, start_distance, end_distance, exp_line):
@@ -176,6 +178,8 @@ def test_extend_line_to_geometry_multipolygon(desc, line, geom, exp_line):
             box(4, 0, 5, 1),
             LineString([(4, 3), (5, 5), (6, 5)]),
         ),
+        ("None input", None, box(0, 0, 10, 10), None),
+        ("Empty line input", LineString(), box(0, 0, 10, 10), LineString()),
     ],
 )
 def test_extend_line_to_geometry_singleline(tmp_path, desc, line, geom, exp_line):
