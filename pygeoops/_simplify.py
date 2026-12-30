@@ -217,7 +217,11 @@ def _simplify(
         ]
         result_geom = general.collect(simplified_geometries)
     else:
-        raise ValueError(f"Unsupported geometrytype: {geometry}")
+        # Unreachable: all shapely geometry types are handled above (Point,
+        # MultiPoint, LineString, Polygon, and BaseMultipartGeometry subclasses)
+        raise ValueError(  # pragma: no cover
+            f"Unsupported geometrytype: {geometry}"
+        )
 
     return shapely.make_valid(result_geom)
 

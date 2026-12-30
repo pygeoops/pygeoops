@@ -229,7 +229,10 @@ class PrimitiveType(enum.Enum):
         elif self is PrimitiveType.GEOMETRY:
             return GeometryType.GEOMETRYCOLLECTION
         else:
-            raise ValueError(f"No multitype implemented for {self}")
+            # Unreachable: all PrimitiveType enum values are handled above
+            raise ValueError(  # pragma: no cover
+                f"No multitype implemented for {self}"
+            )
 
     @property
     def to_singletype(self) -> GeometryType:
@@ -243,7 +246,10 @@ class PrimitiveType(enum.Enum):
         elif self is PrimitiveType.GEOMETRY:
             return GeometryType.GEOMETRY
         else:
-            raise ValueError(f"No singletype implemented for {self}")
+            # Unreachable: all PrimitiveType enum values are handled above
+            raise ValueError(  # pragma: no cover
+                f"No singletype implemented for {self}"
+            )
 
     @property
     def shapely_type_ids(self) -> list[int]:
@@ -257,7 +263,10 @@ class PrimitiveType(enum.Enum):
         elif self is PrimitiveType.GEOMETRY:
             return [7]
         else:
-            raise ValueError(f"No type_ids implemented for {self}")
+            # Unreachable: all PrimitiveType enum values are handled above
+            raise ValueError(  # pragma: no cover
+                f"No type_ids implemented for {self}"
+            )
 
     @property
     def shapely_types(self) -> tuple[type[BaseGeometry], ...]:
