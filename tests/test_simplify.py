@@ -1,6 +1,4 @@
-"""
-Tests on simplify.
-"""
+"""Tests on simplify."""
 
 import geopandas as gpd
 import numpy as np

@@ -1,3 +1,5 @@
+"""Tests on the difference functions."""
+
 import warnings
 from datetime import datetime
 from typing import Any, cast
@@ -171,8 +173,7 @@ def test_difference_all_tiled_invalid_params():
 
 
 def test_difference_intersecting():
-    """
-    difference_intersecting should return the same values as shapely.difference.
+    """difference_intersecting should return the same values as shapely.difference.
 
     Only for the cases it supports.
     """
@@ -219,9 +220,7 @@ def test_difference_intersecting():
 
 
 def test_difference_intersecting_speed():
-    """
-    This test validates that difference_intersecting is actually faster than vanilla
-    shapely.difference.
+    """Validate that difference_intersecting is faster than vanilla shapely.difference.
 
     It should be faster because it simply combines testing for shapely.intersects and
     running shapely.difference only on elements that actually intersect.

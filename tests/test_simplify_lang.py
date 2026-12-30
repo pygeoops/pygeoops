@@ -1,6 +1,4 @@
-"""
-Tests on lang simplify algorithm.
-"""
+"""Tests on lang simplify algorithm."""
 
 import numpy as np
 import pytest

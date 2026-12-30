@@ -1,6 +1,4 @@
-"""
-Tests on the types defined in types.py.
-"""
+"""Tests on the types defined in types.py."""
 
 import re
 

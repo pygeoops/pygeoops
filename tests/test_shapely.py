@@ -1,6 +1,4 @@
-"""
-Some tests mainly meant to explore/show behaviour of some shapely functions.
-"""
+"""Tests to explore/document behaviour of some shapely functions."""
 
 import numpy as np
 import pytest

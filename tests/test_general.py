@@ -1,6 +1,4 @@
-"""
-Tests for functionalities in _general.
-"""
+"""Tests for functionalities in _general."""
 
 from typing import Any, cast
 
@@ -231,10 +229,7 @@ def test_collection_extract_geometries(input_type):
 
 
 def test_collection_extract_geometries_primitivetypes():
-    """
-    Test collection_extract on geometrycollections as input and extract different
-    primitive types.
-    """
+    """Extract different primitive types from GeometryCollections."""
     # Prepare test data
     point = Point((0, 0))
     line = LineString([(0, 0), (0, 1)])

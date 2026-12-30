@@ -1,6 +1,4 @@
-"""
-Tests for functionalities in _grid.py.
-"""
+"""Tests for functionalities in _grid.py."""
 
 import geopandas as gpd
 import numpy as np

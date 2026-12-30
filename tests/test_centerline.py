@@ -1,6 +1,4 @@
-"""
-Tests for centerline.
-"""
+"""Tests for centerline."""
 
 from pathlib import Path
 

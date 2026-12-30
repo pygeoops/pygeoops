@@ -1,3 +1,5 @@
+"""Test parameter validation helpers."""
+
 from typing import Any, cast
 
 import numpy as np

@@ -1,6 +1,4 @@
-"""
-Helper functions for all tests.
-"""
+"""Helper functions for all tests."""
 
 import os
 import re

@@ -1,3 +1,5 @@
+"""Tests on topologic simplify functiones."""
+
 import warnings
 
 import geopandas as gpd
