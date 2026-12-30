@@ -70,6 +70,8 @@ def difference_all_tiled(
     # Split the input geometry if it has many points to speedup processing.
     # Max 1000 coordinates seems to work fine based on some testing.
     geom_diff = pygeoops.subdivide(geometry, subdivide_coords)
+    # geometry is validated to be a BaseGeometry above, so the result is never None
+    assert geom_diff is not None
 
     # Subtract all intersecting ones
     if len(geom_diff) > 10:

@@ -430,7 +430,8 @@ def get_primitivetype_id(geometry) -> int | NDArray[np.number]:
 
     Returns:
         Union[int, NDArray[np.number]]: int or array of integers with for each input
-            geometry its Primitivetype_id.
+            geometry its Primitivetype_id. For None input, 0 (PrimitiveType.GEOMETRY)
+            is returned, like for geometry collections.
     """
     # Prepare input
     geometry = _extract_0dim_ndarray(geometry)
@@ -607,8 +608,8 @@ def remove_inner_rings(
 
 
 def subdivide(
-    geometry: BaseGeometry | ZeroDimGeometryArray, num_coords_max: int = 1000
-) -> NDArray[np.object_]:
+    geometry: BaseGeometry | ZeroDimGeometryArray | None, num_coords_max: int = 1000
+) -> NDArray[np.object_] | None:
     """Divide the input geometry to smaller parts using rectilinear lines.
 
     Args:
@@ -618,11 +619,20 @@ def subdivide(
             coordinates the subdividions will consist of. If <=0, no subdivision is
             applied. Defaults to 1000.
 
+    Raises:
+        ValueError: if geometry is not a shapely geometry.
+
     Returns:
         array of geometries: if geometry has < num_coords_max coordinates, the array
             will contain the input geometry. Otherwise it will contain subdivisions.
+            For None input, the result is None.
     """
+    if geometry is None:
+        return None
     geometry = _extract_0dim_ndarray(geometry)
+    if not isinstance(geometry, BaseGeometry):
+        raise ValueError(f"geometry should be a shapely geometry, not {geometry}")
+
     if num_coords_max <= 0:
         return np.array([geometry])
 

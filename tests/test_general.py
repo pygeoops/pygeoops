@@ -451,6 +451,7 @@ def test_get_parts_recursive():
         (2, GeometryCollection(), 0),
         (3, np.array(Point()), 1),
         (4, np.array(GeometryCollection()), 0),
+        (5, None, 0),
     ],
 )
 def test_get_primitivetype_id(test_id, input, expected_id):
@@ -680,6 +681,11 @@ def test_remove_inner_rings_invalid_input():
 
 
 def test_subdivide():
+    # Test None and invalid input
+    assert pygeoops.subdivide(None) is None
+    with pytest.raises(ValueError, match="geometry should be a shapely geometry"):
+        pygeoops.subdivide(cast("Any", [Polygon(), Polygon()]))
+
     # Prepare a complex polygon to test with
     poly_size = 1000
     poly_distance = 50
