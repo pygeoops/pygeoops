@@ -43,10 +43,11 @@ Some basic principles are followed consistently throughout the pygeoops API:
       pygeoops.collection_extract(shapely.MultiPoint([(0, 0)]), 2)  # -> MULTILINESTRING EMPTY
 
 
-As a quick start, here are some examples on how PyGeoOps can be used.
+Usage examples
+--------------
 
 Determine the :meth:`~centerline` for polygons
-----------------------------------------------
+**********************************************
 
 .. code-block:: python
 
@@ -64,7 +65,7 @@ Determine the :meth:`~centerline` for polygons
 
 
 Calculate a variable width buffer with :meth:`~buffer_by_m`
------------------------------------------------------------
+***********************************************************
 
 Calculates a buffer where the width at each vertex is determined by the Z or M dimension
 of the geometry. If an M dimension is present, it is used. Otherwise, the Z dimension is
@@ -89,7 +90,7 @@ used.
 
 
 Determine :meth:`~view_angles` from a viewpoint towards polygons
-----------------------------------------------------------------
+****************************************************************
 
 .. code-block:: python
     
