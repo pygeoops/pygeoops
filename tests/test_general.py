@@ -112,7 +112,7 @@ def test_collection_extract():
     multipoint = MultiPoint([point, point])
     assert pygeoops.collection_extract(point, 1) == point
     assert pygeoops.collection_extract(multipoint, 1) == multipoint
-    assert pygeoops.collection_extract(multipoint, 2) is None
+    assert pygeoops.collection_extract(multipoint, 2) == LineString()
 
     # Test dealing with 0 dim array/scalar
     # ------------------------------------
@@ -147,7 +147,7 @@ def test_collection_extract():
     # ------------------------------------------------------
     assert pygeoops.collection_extract(np.array(point), 1) == point
     assert pygeoops.collection_extract(np.array(multipoint), 1) == multipoint
-    assert pygeoops.collection_extract(np.array(multipoint), 2) is None
+    assert pygeoops.collection_extract(np.array(multipoint), 2) == LineString()
 
     assert pygeoops.collection_extract(np.array(geometrycoll), 1) == point
     assert (
@@ -182,6 +182,9 @@ def test_collection_extract_geometries(input_type):
         input = np.array(input)
 
     # Run test
+    # Shallow snapshot: geometries are immutable, so element identity is
+    # sufficient to detect the input being written to.
+    before = list(input)
     result = pygeoops.collection_extract(input, primitivetype=1)
 
     # Check result
@@ -193,10 +196,16 @@ def test_collection_extract_geometries(input_type):
     assert len(result) == len(input)
     assert result[start_idx] == point
     assert result[start_idx + 1] == multipoint
-    assert result[start_idx + 2] is None
-    assert result[start_idx + 3] is None
-    assert result[start_idx + 4] is None
+    assert result[start_idx + 2] == Point()
+    assert result[start_idx + 3] == Point()
+    assert result[start_idx + 4] == Point()
     assert result[start_idx + 5] == point
+
+    # The input must not be modified
+    after = list(input)
+    assert len(after) == len(before)
+    for b, a in zip(before, after, strict=True):
+        assert a is b
 
 
 def test_collection_extract_geometries_primitivetypes():
@@ -224,10 +233,10 @@ def test_collection_extract_geometries_primitivetypes():
     assert result[0] == geometrycoll
     assert result[1] == point
     assert result[2] == line
-    assert isinstance(result[3], GeometryCollection)
-    assert len(result[3].geoms) == 2
-    assert result[3].geoms[0] == poly1
-    assert result[3].geoms[1] == multipoly
+    # Multipart parts are flattened and merged into a single multigeometry,
+    # like the fast implementation (scalar primitivetype) does.
+    assert result[3] == MultiPolygon([poly1, poly2, poly3])
+    assert result[3] == pygeoops.collection_extract(geometrycoll, 3)
 
 
 def test_collection_extract_invalid_params():
@@ -276,6 +285,47 @@ def test_collection_extract_polygons(test):
     result = pygeoops.collection_extract(collection_poly, primitivetype=3)
 
     assert result == expected_result
+
+    # Same check with arraylike input: a GeometryCollection result must be kept
+    # per row (not replaced by an empty geometry), and None inputs stay None.
+    result = pygeoops.collection_extract(
+        np.array([collection_poly, None], dtype=object), primitivetype=3
+    )
+    assert isinstance(result, np.ndarray)
+    assert result[0] == expected_result
+    assert result[1] is None
+
+    # Also when the collection yielding the result is nested.
+    nested = GeometryCollection([collection_poly])
+    result = pygeoops.collection_extract(
+        np.array([nested], dtype=object), primitivetype=3
+    )
+    assert isinstance(result, np.ndarray)
+    assert result[0] == expected_result
+
+
+def test_collection_extract_multi_consistency():
+    """Single geometry input and arraylike rows must give the same result."""
+    poly_a = shapely.box(0, 0, 10, 10)
+    poly_b = shapely.box(10, 0, 20, 10)  # touches poly_a
+    poly_c = shapely.box(30, 0, 40, 10)
+    inputs = [
+        (MultiPolygon([poly_a, poly_c]), 3),  # valid
+        (MultiPolygon([poly_a, poly_b]), 3),  # invalid: touching rings
+        (MultiPolygon(), 3),  # empty
+        (MultiPoint([(0, 0), (1, 1)]), 1),  # valid
+        (MultiPoint(), 1),  # empty
+        (MultiLineString([[(0, 0), (1, 1)]]), 2),  # valid
+        (MultiLineString(), 2),  # empty
+        (MultiPolygon([poly_a, poly_c]), 1),  # wrong type
+    ]
+    for geometry, primitivetype in inputs:
+        single = pygeoops.collection_extract(geometry, primitivetype)
+        result = pygeoops.collection_extract(
+            np.array([geometry], dtype=object), primitivetype
+        )
+        assert isinstance(result, np.ndarray)
+        assert result[0] == single
 
 
 def test_empty():

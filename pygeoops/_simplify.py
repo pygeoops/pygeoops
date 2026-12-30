@@ -246,8 +246,8 @@ def simplify_polygon(
             # If topology needs to be preserved, keep original ring
             exterior_simpl = polygon.exterior.coords
         else:
-            # No use to continue... result is None polygon
-            return None
+            # No use to continue... result is an empty polygon
+            return shapely.Polygon()
 
     # Now simplify interior rings
     interiors_simpl = []
@@ -276,14 +276,16 @@ def simplify_polygon(
         shapely.make_valid(result_poly), primitivetype=pygeoops.PrimitiveType.POLYGON
     )
 
-    # If the result is None and the topology needs to be preserved, return
-    # original polygon
-    if preserve_topology and result_poly is None:
-        return polygon
-
     assert result_poly is None or isinstance(
         result_poly, shapely.Polygon | shapely.MultiPolygon
     )
+
+    # If there is no result and the topology needs to be preserved, return the
+    # original polygon. Note: collection_extract returns an empty geometry when
+    # nothing matches, so check for empty as well.
+    if preserve_topology and (result_poly is None or result_poly.is_empty):
+        return polygon
+
     return result_poly
 
 

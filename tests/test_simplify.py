@@ -380,11 +380,11 @@ def test_simplify_preservetopology(algorithm, tolerance):
     assert isinstance(geom_simplified, shapely.Polygon)
     assert poly.equals(geom_simplified) is True
 
-    # If preserve_topology False, the polygon becomes None
+    # If preserve_topology False, the polygon becomes an empty polygon
     geom_simplified = pygeoops.simplify(
         geometry=poly,
         algorithm=algorithm,
         tolerance=tolerance,
         preserve_topology=False,
     )
-    assert geom_simplified is None
+    assert geom_simplified == shapely.Polygon()

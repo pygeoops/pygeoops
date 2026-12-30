@@ -220,7 +220,7 @@ def test_simplify_topo_result_mixed(tmp_path):
                 [(10, 10), (0, 10), (0, 0), (10, 0), (10, 10)]
             )
         elif idx == 1:
-            assert geom_result is None
+            assert geom_result == shapely.Polygon()
 
 
 def test_simplify_topo_result_GeometryCollection(tmp_path):
