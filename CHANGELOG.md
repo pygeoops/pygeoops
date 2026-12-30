@@ -10,10 +10,15 @@
   is returned only if the input is `None` (or, for `collect`, if the input list
   contains no geometry values at all). This aligns the behaviour with shapely/GEOS/
   PostGIS (#169).
+- `collection_extract` now flattens multipart parts when several parts are extracted
+  from a geometrycollection, so a single (multi)geometry of the requested type is
+  returned instead of a geometrycollection (#126).
 
 ### Improvements
 
-- Improve typing information by using ty as type checker (#167)
+- Improve typing information by using ty as type checker (#167).
+- Improve performance of `collection_extract`, especially for arraylike input and
+  geometrycollections, by vectorizing the main processing loop (#126).
 
 ### Bugs fixed
 
