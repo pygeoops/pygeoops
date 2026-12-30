@@ -1,0 +1,19 @@
+"""Main module to run benchmarks."""
+
+from benchmark import benchmarker
+
+
+def main():
+    """Main function to run benchmarks."""
+    # Only run specific benchmark function(s)
+    benchmarker.run_benchmarks(
+        modules_to_run=["benchmarks_alternatives"],
+        functions_to_run=[
+            "collection_extract_geopandas",
+            "collection_extract_shapely",
+        ],
+    )
+
+
+if __name__ == "__main__":
+    main()

@@ -244,3 +244,33 @@ class PrimitiveType(enum.Enum):
             return GeometryType.GEOMETRY
         else:
             raise ValueError(f"No singletype implemented for {self}")
+
+    @property
+    def shapely_type_ids(self) -> list[int]:
+        if self is PrimitiveType.POINT:
+            return [0, 4]
+        elif self is PrimitiveType.LINESTRING:
+            # Includes LinearRing (type id 2), a subclass of LineString
+            return [1, 2, 5]
+        elif self is PrimitiveType.POLYGON:
+            return [3, 6]
+        elif self is PrimitiveType.GEOMETRY:
+            return [7]
+        else:
+            raise ValueError(f"No type_ids implemented for {self}")
+
+    @property
+    def shapely_types(self) -> tuple[type[BaseGeometry], ...]:
+        """Get the geometry classes kept when extracting this primitive type.
+
+        Note: shapely.LinearRing is a subclass of shapely.LineString, so it is
+        covered by the LineString entry.
+        """
+        if self is PrimitiveType.POINT:
+            return (shapely.Point, shapely.MultiPoint)
+        elif self is PrimitiveType.LINESTRING:
+            return (shapely.LineString, shapely.MultiLineString)
+        elif self is PrimitiveType.POLYGON:
+            return (shapely.Polygon, shapely.MultiPolygon)
+        else:
+            raise ValueError(f"no shapely_types implemented for {self}")

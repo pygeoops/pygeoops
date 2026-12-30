@@ -1,11 +1,9 @@
 """Module to benchmark pygeoops operations."""
 
 import logging
-import os
 from datetime import datetime
 from pathlib import Path
 
-os.environ["USE_PYGEOS"] = "0"
 import geopandas as gpd
 import shapely
 
@@ -23,6 +21,36 @@ def _get_package() -> str:
 
 def _get_version() -> str:
     return pygeoops.__version__
+
+
+def collection_extract(tmp_dir: Path) -> RunResult:
+    """Extract the parts specified from geometries."""
+    # Init
+    function_name = current_function_name()
+    input_path = testdata.TestFile.AGRIPRC_2018.get_file(tmp_dir)
+    geoms_gdf = gpd.read_file(input_path, engine="pyogrio")
+
+    # Go!
+    start_time = datetime.now()
+    extracted = pygeoops.collection_extract(
+        geoms_gdf.geometry, primitivetype=pygeoops.PrimitiveType.POLYGON
+    )
+    assert isinstance(extracted, gpd.GeoSeries)
+    geoms_gdf.geometry = extracted
+    operation_descr = f"{function_name} on agri parcel layer BEFL (~500k polygons)"
+    result = RunResult(
+        package=_get_package(),
+        package_version=_get_version(),
+        operation=function_name,
+        secs_taken=(datetime.now() - start_time).total_seconds(),
+        operation_descr=operation_descr,
+        run_details=None,
+    )
+
+    # geoms_gdf.to_file(tmp_dir / f"{function_name}_output.gpkg", engine="pyogrio")
+
+    # Cleanup and return
+    return result
 
 
 def buffer_by_m_lines(tmp_dir: Path) -> RunResult:

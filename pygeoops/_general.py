@@ -2,6 +2,7 @@ import copy
 import math
 import warnings
 from collections.abc import Iterable
+from typing import Any
 
 import numpy as np
 import pyproj
@@ -113,7 +114,7 @@ def _detect_collection_type(geometries) -> GeometryType:
     return result_collection_type
 
 
-def _extract_0dim_ndarray(geometry):
+def _extract_0dim_ndarray(geometry: Any) -> Any:
     # If the geometry is a 0 dimension ndarray, return it as simple geometry
     if isinstance(geometry, np.ndarray) and np.ndim(geometry) == 0:
         return geometry.item()
@@ -122,10 +123,15 @@ def _extract_0dim_ndarray(geometry):
 
 
 def collection_extract(
-    geometry,
-    primitivetype: int | PrimitiveType | ArrayLike | None = None,
+    geometry, primitivetype: int | PrimitiveType | ArrayLike | None = None
 ) -> BaseGeometry | NDArray[np.object_] | GeoSeries | None:
     """Extracts the parts from the input that comply with the type specified.
+
+    Notes:
+        - If multiple polygons are extracted and they are adjacent or overlapping, the
+          resulting MultiPolygon would be invalid, so a GeometryCollection is returned
+          instead in that case.
+        - Empty multipart geometries of a kept type are returned as-is.
 
     Args:
         geometry (geometry, GeoSeries or arraylike): geometry or arraylike.
@@ -162,47 +168,87 @@ def collection_extract(
 
         return pri_type
 
-    # Valide + prepare primitivetype param
+    # Single geometry.
+    if not _is_arraylike(geometry):
+        if _is_arraylike(primitivetype):
+            raise ValueError("single geometry passed, but primitivetype is arraylike")
+
+        primitivetype_id = to_primitivetype_id(primitivetype)
+        # _collection_extract_single only returns None for None input, which is
+        # already handled above. On no-match it returns an empty geometry of the
+        # asked type: atomic for atomic input, multitype for multi/collection
+        # input.
+        return _collection_extract_single(
+            geometry=geometry, primitivetype_id=primitivetype_id
+        )
+
+    # Geometry is arraylike.
     if not _is_arraylike(primitivetype):
-        # Single primitive type
+        # One primitivetype for all geometries.
         primitivetype_id = to_primitivetype_id(primitivetype)
 
-        # If we need to extract everything, we can just return the input
+        # If all geometry needs to be kept, just return the input
         if primitivetype_id == 0:
             return geometry
 
-        if not _is_arraylike(geometry):
-            # Single geometry: run the collection extraction on it
-            return _collection_extract(
-                geometry=geometry, primitivetype_id=primitivetype_id
-            )
+        # Note: np.array already copies, so the input is not mutated below.
+        result = np.array(geometry)
+        input_types = shapely.get_type_id(result)
+        # Remember which rows were None in the input: they stay None in the output.
+        # Note: get_type_id returns -1 for None.
+        input_is_none = input_types == -1
 
-        # Arraylike geometries, so convert primitivetype to a list of same length
-        primitivetype_ids = [primitivetype_id] * len(geometry)
+        # Extract the rows that are GeometryCollections
+        is_collection = input_types == 7
+        result[is_collection] = np.array(
+            [
+                _collection_extract_single(
+                    geometry=geom, primitivetype_id=primitivetype_id
+                )
+                for geom in result[is_collection]
+            ]
+        )
+
+        # Rows without a result: None inputs stay None, other rows get an empty
+        # geometry of the requested type: an empty atomic geometry for atomic
+        # input, an empty multitype for multi-type or collection input.
+        # Non-collection rows of a wrong type were never extracted, so they have
+        # no result. Collection rows were extracted above and already got their
+        # result or empty geometry from _collection_extract_single; only a None
+        # extraction result counts as "no result" for them.
+        no_result = ~_kept_types_mask(input_types, primitivetype_id)
+        no_result[is_collection] = shapely.is_missing(result[is_collection])
+        no_result &= ~input_is_none
+        if no_result.any():
+            # Type ids 4-7 are the multi-type geometries and geometrycollections.
+            is_multi_input = (input_types >= 4) & (input_types <= 7)
+            result[no_result & ~is_multi_input] = empty(primitivetype_id)
+            result[no_result & is_multi_input] = PrimitiveType(
+                primitivetype_id
+            ).to_multitype.empty
+
     else:
-        # Arraylike -> convert to list of primitivetype ids
+        # Arraylike primitivetype: extract the primitivetype specified for each
+        # geometry individually.
         assert isinstance(primitivetype, Iterable)
         primitivetype_ids = [
             to_primitivetype_id(pri_type) for pri_type in primitivetype
         ]
-
-        if not _is_arraylike(geometry):
-            # A single geometry: not compatible with the arraylike primitivetype!
-            raise ValueError("single geometry passed, but primitivetype is arraylike")
-
-        # Number of primitive types specified should equal the number of geometries
         if len(primitivetype_ids) != len(geometry):
             raise ValueError(
                 "geometry and primitivetype are arraylike, so len must be equal"
             )
 
-    # Arraylike geometries -> run on all of them
-    result = np.array(
-        [
-            _collection_extract(geometry=geom, primitivetype_id=pri_type)
-            for geom, pri_type in zip(geometry, primitivetype_ids, strict=True)
-        ]
-    )
+        # Every row is extracted individually, so each row gets its own empty
+        # geometry of the asked type on no-match (atomic for atomic input,
+        # multitype for multi/collection input); None inputs stay None.
+        result = np.array(
+            [
+                _collection_extract_single(geometry=geom, primitivetype_id=pri_id)
+                for geom, pri_id in zip(geometry, primitivetype_ids, strict=True)
+            ]
+        )
+
     # If input is GeoSeries, recover index
     if isinstance(geometry, GeoSeries):
         result = GeoSeries(result, index=geometry.index, crs=geometry.crs)
@@ -215,7 +261,27 @@ def collection_extract(
     return result
 
 
-def _collection_extract(
+def _kept_types_mask(
+    types: NDArray[np.integer], primitivetype_id: int
+) -> NDArray[np.bool_]:
+    """Return a boolean mask of the `types` values kept by the primitivetype.
+
+    Fast alternative to np.isin, which has a large fixed overhead, especially
+    for small arrays. For small arrays a Python-level loop with set membership
+    is fastest, as it avoids the fixed dispatch overhead of several numpy
+    operations; for larger arrays the vectorized loop below wins.
+    """
+    type_ids = PrimitiveType(primitivetype_id).shapely_type_ids
+    if types.size <= 32:
+        id_set = set(type_ids)
+        return np.array([t in id_set for t in types.tolist()], dtype=bool)
+    mask = np.zeros_like(types, dtype=bool)
+    for type_id in type_ids:
+        mask |= types == type_id
+    return mask
+
+
+def _collection_extract_single(
     geometry: BaseGeometry | None, primitivetype_id: int
 ) -> BaseGeometry | None:
     if geometry is None:
@@ -238,17 +304,63 @@ def _collection_extract(
         if primitivetype_id == 3:
             return geometry
     elif isinstance(geometry, shapely.GeometryCollection):
-        returngeoms = [
-            _collection_extract(geom, primitivetype_id=primitivetype_id)
-            for geom in geometry.geoms
-        ]
-        # Drop empty results: they don't contribute to the result and shapely cannot
-        # create multi-geometries with empty members
-        returngeoms = [
-            geom for geom in returngeoms if geom is not None and not geom.is_empty
-        ]
-        if len(returngeoms) > 0:
-            return collect(returngeoms)
+        # Extract the parts of the requested type: direct parts first, then the
+        # results extracted from nested geometrycollections. The type dispatch is
+        # hoisted out of the per-part recursion: only nested GeometryCollections
+        # are recursed into, direct parts are filtered with isinstance checks
+        # against the kept types.
+        direct = []
+        nested = []
+        keep_types = PrimitiveType(primitivetype_id).shapely_types
+        for geom in geometry.geoms:
+            if isinstance(geom, keep_types):
+                direct.append(geom)
+            elif isinstance(geom, shapely.GeometryCollection):
+                extracted = _collection_extract_single(
+                    geom, primitivetype_id=primitivetype_id
+                )
+                if extracted is not None:
+                    nested.append(extracted)
+            elif not isinstance(geom, BaseGeometry):
+                # Known geometry types of a non-kept primitivetype are skipped,
+                # like the recursive dispatch does; only non-geometry objects raise.
+                raise ValueError(f"Invalid/unsupported geometry(type): {geom}")
+        results = direct + nested
+
+        if len(results) == 0:
+            # No matching parts: collection input gives an empty multitype of the
+            # asked type.
+            return PrimitiveType(primitivetype_id).to_multitype.empty
+        elif len(results) == 1:
+            return results[0]
+
+        # Flatten multipart results so they can be merged into a single multigeometry.
+        # Note: deep nested GeometryCollections are flattened by the recursion above.
+        if any(isinstance(g, BaseMultipartGeometry) for g in results):
+            flattened = []
+            for g in results:
+                if isinstance(g, BaseMultipartGeometry):
+                    flattened.extend(g.geoms)
+                else:
+                    flattened.append(g)
+            results = flattened
+
+        # Merge into a single multigeometry.
+        results = np.array(results, dtype=object)
+        if primitivetype_id == 1:
+            result = shapely.multipoints(results)
+        elif primitivetype_id == 2:
+            result = shapely.multilinestrings(results)
+        else:  # primitivetype_id == 3
+            result = shapely.multipolygons(results)
+            # A multipolygon with touching rings is not valid, so fall back to
+            # a GeometryCollection in that case.
+            assert isinstance(result, shapely.MultiPolygon)
+            if not result.is_valid:
+                result = shapely.GeometryCollection(results.tolist())
+
+        assert isinstance(result, BaseGeometry)
+        return result
     else:
         raise ValueError(f"Invalid/unsupported geometry(type): {geometry}")
 
@@ -454,7 +566,7 @@ def get_primitivetype_id(geometry) -> int | NDArray[np.number]:
     return primitivetype_id
 
 
-def _is_arraylike(a) -> bool:
+def _is_arraylike(a: Any) -> bool:
     return not isinstance(a, str) and hasattr(a, "__len__")
 
 
@@ -648,7 +760,9 @@ def subdivide(
         geom_divided = shapely.intersection(geometry, grid)
         input_primitivetype_id = pygeoops.get_primitivetype_id(geometry)
         assert isinstance(input_primitivetype_id, int | np.integer)
-        geom_divided = pygeoops.collection_extract(geom_divided, input_primitivetype_id)
+        geom_divided = pygeoops.collection_extract(
+            geom_divided, primitivetype=int(input_primitivetype_id)
+        )
         assert isinstance(geom_divided, np.ndarray)
 
         return geom_divided[~shapely.is_empty(geom_divided)]
