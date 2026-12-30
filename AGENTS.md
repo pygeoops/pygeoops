@@ -55,6 +55,8 @@ deliberately, not incidentally.
   bugbear, flake8-pathlib, pylint, isort and pydocstyle — see
   `[tool.ruff.lint]` in `pyproject.toml`. Fix findings rather than adding
   inline suppressions.
+- Prefer extending existing parametrized tests with new cases over adding
+  near-duplicate test functions.
 - User-facing changes get an entry in `CHANGELOG.md` under the unreleased
   section (categories such as "Improvements" and "Bugs fixed").
 

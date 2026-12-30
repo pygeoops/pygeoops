@@ -179,3 +179,45 @@ def test_primitivetype_shapely_types():
 
     with pytest.raises(ValueError, match="no shapely_types implemented"):
         _ = PrimitiveType.GEOMETRY.shapely_types
+
+
+@pytest.mark.parametrize(
+    "geometry_type",
+    [GeometryType.POLYHEDRALSURFACE, GeometryType.TIN, GeometryType.TRIANGLE],
+)
+def test_geometrytype_empty_unsupported(geometry_type):
+    """Test that .empty raises for geometry types without an empty implementation."""
+    with pytest.raises(ValueError, match="No empty implemented"):
+        _ = geometry_type.empty
+
+
+@pytest.mark.parametrize(
+    "primitive_type, expected_dimensions",
+    [
+        (PrimitiveType.POINT, 0),
+        (PrimitiveType.LINESTRING, 1),
+        (PrimitiveType.POLYGON, 2),
+        (PrimitiveType.GEOMETRY, None),  # None means expect ValueError
+    ],
+)
+def test_primitivetype_dimensions(primitive_type, expected_dimensions):
+    """Test the dimensions property of PrimitiveType."""
+    if expected_dimensions is None:
+        with pytest.raises(ValueError, match="no dimensions implemented"):
+            _ = primitive_type.dimensions
+    else:
+        assert primitive_type.dimensions == expected_dimensions
+
+
+@pytest.mark.parametrize(
+    "primitive_type, expected_type_ids",
+    [
+        (PrimitiveType.POINT, [0, 4]),
+        (PrimitiveType.LINESTRING, [1, 2, 5]),
+        (PrimitiveType.POLYGON, [3, 6]),
+        (PrimitiveType.GEOMETRY, [7]),
+    ],
+)
+def test_primitivetype_shapely_type_ids(primitive_type, expected_type_ids):
+    """Test the shapely_type_ids property of PrimitiveType."""
+    assert primitive_type.shapely_type_ids == expected_type_ids

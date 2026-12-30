@@ -9,6 +9,7 @@ import shapely
 import test_helper
 
 import pygeoops
+from pygeoops._simplify import simplify_coords
 
 
 def test_simplify_basic_lang():
@@ -411,3 +412,60 @@ def test_simplify_preservetopology(algorithm, tolerance):
     )
     assert isinstance(geom_simplified, shapely.Polygon | shapely.MultiPolygon)
     assert geom_simplified.is_empty
+
+
+def test_simplify_rdp_no_keep_points_on():
+    """Test that rdp algorithm without keep_points_on uses shapely.simplify."""
+    linestring = shapely.LineString([(0, 0), (10, 10), (20, 20), (30, 25)])
+    # When algorithm is rdp and keep_points_on is None, shapely.simplify is used
+    result = pygeoops.simplify(
+        geometry=linestring,
+        algorithm="rdp",
+        tolerance=1,
+        keep_points_on=None,
+    )
+    assert isinstance(result, shapely.LineString)
+    # Compare with direct shapely.simplify call
+    expected = shapely.simplify(linestring, tolerance=1, preserve_topology=True)
+    assert result.equals(expected)
+
+
+@pytest.mark.parametrize("use_public_api", [True, False])
+def test_simplify_unsupported_algorithm(use_public_api):
+    """Test that an unsupported algorithm raises a ValueError.
+
+    Tests both the public simplify() API and the internal simplify_coords().
+    """
+    with pytest.raises(ValueError, match="Unsupported algorithm specified"):
+        if use_public_api:
+            linestring = shapely.LineString([(0, 0), (10, 10), (20, 20)])
+            pygeoops.simplify(
+                geometry=linestring,
+                algorithm="invalid_algorithm",
+                tolerance=1,
+            )
+        else:
+            simplify_coords(
+                coords=np.array([[0, 0], [10, 10], [20, 20]]),
+                tolerance=1,
+                algorithm="invalid",
+                lookahead=8,
+                simplify_lookahead_points=False,
+                keep_points_on=None,
+            )
+
+
+@pytest.mark.parametrize("preserve_topology", [True, False])
+def test_simplify_linestring_collapse(preserve_topology):
+    """Test LineString simplification with high tolerance and preserve_topology."""
+    linestring = shapely.LineString([(0, 0), (1, 1), (2, 2)])
+    result = pygeoops.simplify(
+        geometry=linestring,
+        algorithm="lang",
+        tolerance=100,  # Very high tolerance
+        preserve_topology=preserve_topology,
+    )
+    assert isinstance(result, shapely.LineString)
+    if preserve_topology:
+        # With preserve_topology=True, the original linestring should be returned
+        assert result.equals(linestring)

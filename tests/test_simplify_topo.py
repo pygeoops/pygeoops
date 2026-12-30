@@ -266,3 +266,49 @@ def test_simplify_topo_result_GeometryCollection(tmp_path):
             )
         elif idx == 1:
             assert geom_result.normalize() == poly.normalize()
+
+
+@pytest.mark.parametrize(
+    "poly2_coords, tolerance",
+    [
+        # Arc collapses to less than 2 points during simplification
+        ([(10, 0), (10.1, 0), (10.1, 10), (10, 10), (10, 0)], 5),
+        # Very thin polygon where start/end points might change
+        ([(10, 0), (10.01, 5), (10, 10), (10, 0)], 2),
+    ],
+)
+def test_simplify_topo_rdp_skip_conditions(poly2_coords, tolerance):
+    """Test that rdp simplification skips arcs in edge cases.
+
+    Covers: arcs collapsing to <2 points, and arcs where start/end points change.
+    """
+    _ = pytest.importorskip("simplification")
+
+    poly1 = shapely.Polygon([(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)])
+    poly2 = shapely.Polygon(poly2_coords)
+    input = [poly1, poly2]
+
+    result = simplify_topo.simplify_topo(input, tolerance=tolerance, algorithm="rdp")
+
+    assert result is not None
+    assert isinstance(result, np.ndarray)
+    assert len(result) == len(input)
+
+
+def test_simplify_topo_geometrycollection_primitive_type_exception():
+    """Test simplify_topo with GeometryCollection input (no primitive type)."""
+    # GeometryCollection doesn't have a primitive type, so the exception path
+    # in the type detection code is triggered
+    poly1 = shapely.Polygon([(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)])
+    line1 = shapely.LineString([(20, 20), (30, 30)])
+    # Mix GeometryCollection with regular polygon
+    input = [shapely.GeometryCollection([poly1, line1]), poly1]
+
+    result = simplify_topo.simplify_topo(input, tolerance=1, algorithm="lang")
+
+    assert result is not None
+    assert isinstance(result, np.ndarray)
+    assert len(result) == len(input)
+    # Result types should match input types
+    for geom_input, geom_result in zip(input, result, strict=True):
+        assert type(geom_input) is type(geom_result)

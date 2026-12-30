@@ -1,3 +1,4 @@
+import warnings
 from datetime import datetime
 from typing import Any, cast
 
@@ -263,3 +264,21 @@ def test_difference_intersecting_speed():
     # Speed tests only locally, not on CI
     if test_helper.RUNS_LOCAL and secs_taken_diff > 0:
         assert secs_taken_diff_intersecting * 2 < secs_taken_diff
+
+
+def test_difference_all_warning_handler():
+    """Test that difference_all handles warnings during difference operation."""
+    # Create valid geometries for difference
+    poly1 = shapely.Polygon([(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)])
+    poly2 = shapely.Polygon([(5, 5), (15, 5), (15, 15), (5, 15), (5, 5)])
+
+    # Run difference_all - the warning handler is set up internally
+    with warnings.catch_warnings(record=True):
+        warnings.simplefilter("always")
+        result = pygeoops.difference_all(poly1, poly2)
+        # The result should be computed successfully
+        assert result is not None
+        assert isinstance(result, shapely.Polygon | shapely.MultiPolygon)
+        # Verify the result is correct
+        expected = shapely.difference(poly1, poly2)
+        assert result.equals(expected)

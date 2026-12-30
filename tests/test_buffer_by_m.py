@@ -336,3 +336,22 @@ def test_buffer_by_m_without_zm():
 
     with pytest.raises(ValueError, match="input geometry must have M or Z values"):
         _ = pygeoops.buffer_by_m(line)
+
+
+@pytest.mark.skipif(
+    SHAPELY_GTE_2_1_0 and GEOS_GTE_3_12_0,
+    reason="Shapely >= 2.1.0 and GEOS >= 3.12.0 present, M values supported",
+)
+def test_buffer_by_m_m_values_version_error():
+    """Test error message when M values are used but versions are insufficient."""
+    # This test only runs when Shapely < 2.1.0 or GEOS < 3.12.0
+    # In that case, using M values should give a specific error message
+    line = shapely.from_wkt("LINESTRING M (0 6 1, 0 0 2, 10 0 2)")
+    with pytest.raises(
+        ValueError,
+        match=re.escape(
+            "input geometry must have M or Z values for buffer distances. "
+            "For M, Shapely >= 2.1.0 and GEOS >= 3.12.0 are needed."
+        ),
+    ):
+        _ = pygeoops.buffer_by_m(line)

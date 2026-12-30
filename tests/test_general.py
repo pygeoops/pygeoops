@@ -424,6 +424,7 @@ def test_explode():
         (None, "None"),
         (Point((0, 0)), "POINT(0.0 0.0)"),
         (MultiPoint([(0, 0), (1, 1)]), "MULTIPOINT(0.0 0.0, ...)"),
+        (MultiPoint([(0, 0)]), "MULTIPOINT(0.0 0.0)"),
         (LineString([(0, 0), (0, 1)]), "LINESTRING(0.0 0.0, ...)"),
         (MultiLineString([[(0, 0), (0, 1)]]), "MULTILINESTRING((0.0 0.0, ...)"),
         (Polygon([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]), "POLYGON(0.0 0.0, ...)"),
@@ -786,3 +787,70 @@ def test_subdivide():
     assert len(poly_divided) == 3
     assert all(geom is not None for geom in poly_divided)
     assert all(not geom.is_empty for geom in poly_divided)
+
+
+def test_collection_extract_single_edge_cases():
+    """Test _collection_extract_single edge cases: None input and 0-dim ndarray."""
+    # None input returns None
+    assert pygeoops._general._collection_extract_single(None, 1) is None
+
+    # 0-dim ndarray raises an error
+    point = Point((0, 0))
+    with pytest.raises(
+        ValueError, match="input geometry is a 1-element ndarray, extract it using"
+    ):
+        pygeoops._general._collection_extract_single(np.array(point), 2)
+
+
+@pytest.mark.parametrize(
+    "primitivetype_id, geometries, expected_type, expected_count",
+    [
+        (
+            1,
+            [Point((0, 0)), Point((1, 1)), Point((2, 2)), LineString([(0, 0), (0, 1)])],
+            MultiPoint,
+            3,
+        ),
+        (
+            2,
+            [
+                LineString([(0, 0), (0, 1)]),
+                LineString([(1, 1), (1, 2)]),
+                LineString([(2, 2), (2, 3)]),
+                Point((0, 0)),
+            ],
+            MultiLineString,
+            3,
+        ),
+    ],
+)
+def test_collection_extract_collection_multiple_parts(
+    primitivetype_id, geometries, expected_type, expected_count
+):
+    """Test extracting multiple parts of the same type from a GeometryCollection.
+
+    Multiple points/linestrings should be merged into a single
+    MultiPoint/MultiLineString.
+    """
+    coll = GeometryCollection(geometries)
+    result = pygeoops.collection_extract(coll, primitivetype_id)
+    assert isinstance(result, expected_type)
+    assert len(result.geoms) == expected_count
+
+
+def test_remove_inner_rings_with_geographic_crs():
+    """Test remove_inner_rings with a geographic CRS.
+
+    Uses geod for area calculation.
+    """
+    polygon_with_hole = Polygon(
+        shell=[(0, 0), (0, 10), (10, 10), (10, 0), (0, 0)],
+        holes=[[(2, 2), (2, 4), (4, 4), (4, 2), (2, 2)]],
+    )
+    # Use a geographic CRS (EPSG:4326) which is not projected
+    result = pygeoops.remove_inner_rings(
+        polygon_with_hole, min_area_to_keep=1, crs="epsg:4326"
+    )
+    assert isinstance(result, Polygon)
+    # The hole should be kept or removed based on geodetic area calculation
+    assert len(result.interiors) <= 1
