@@ -333,7 +333,7 @@ def _collection_extract_single(
             # a GeometryCollection in that case.
             assert isinstance(result, shapely.MultiPolygon)
             if not result.is_valid:
-                result = shapely.GeometryCollection(results)
+                result = shapely.GeometryCollection(results.tolist())
 
         assert isinstance(result, BaseGeometry)
         return result
