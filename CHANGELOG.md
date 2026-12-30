@@ -17,12 +17,8 @@
 
 ### Bugs fixed
 
-- Fix `buffer_by_m` crashing on None elements in array input and raising a ValueError
-  on empty input geometries: None elements now give None and empty input gives an
-  empty Polygon (#169).
-- Avoid `extend_line_by_distance` and `extend_line_to_geometry` raising an IndexError
-  or ValueError on None or empty line input: None input now gives None and empty input
-  gives the empty line (#169).
+- Fix errors in `buffer_by_m`, `extend_line_by_distance` and `extend_line_to_geometry`
+  for None or empty geometries in input (#169).
 - Fix `simplify` loosing the crs of a GeoSeries input when the default "rdp" algorithm
   was used without `keep_points_on` (#169).
 - Avoid that `subdivide` and `difference_all_tiled` can contain `None` elements in
