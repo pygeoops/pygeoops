@@ -11,10 +11,6 @@ def main():
         functions_to_run=[
             "collection_extract_geopandas",
             "collection_extract_shapely",
-            # "simplify_lang",
-            # "simplify_lang_plus",
-            # "simplify_rdp",
-            # "simplify_rdp_keep_points_on",
         ],
     )
 
