@@ -2,9 +2,25 @@
 
 ## 0.7.0 (yyyy-mm-dd)
 
+### Deprecations and compatibility notes
+
+- `collect`, `collection_extract`, `centerline` and `simplify` now return an empty
+  geometry instead of `None` when there is no result (no parts of the requested type
+  found, empty input geometry, geometry collapsed during simplification, ...). `None`
+  is returned only if the input is `None` (or, for `collect`, if the input list
+  contains no geometry values at all). This aligns the behaviour with shapely/GEOS/
+  PostGIS (#).
+
 ### Improvements
 
 - Improve typing information by using ty as type checker (#167)
+
+### Bugs fixed
+
+- Fix `simplify` loosing the crs of a GeoSeries input when the default "rdp" algorithm
+  was used without `keep_points_on` (#).
+- Avoid that `subdivide` and `difference_all_tiled` can contain `None` elements in
+  the result array (#).
 
 ## 0.6.1 (2026-12-29)
 

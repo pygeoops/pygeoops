@@ -68,10 +68,10 @@ def test_difference_all():
         pygeoops.difference_all(collection, [small, small2], keep_geom_type=2),
         shapely.LineString,
     )
-    # keep_geom_type=1: Point -> None
-    assert (
-        pygeoops.difference_all(collection, [small, small2], keep_geom_type=1) is None
-    )
+    # keep_geom_type=1: Point -> empty MultiPoint (input is a collection, so an
+    # empty multitype of the asked type is returned)
+    result = pygeoops.difference_all(collection, [small, small2], keep_geom_type=1)
+    assert result == shapely.MultiPoint()
 
 
 def test_difference_all_invalid():
@@ -201,8 +201,10 @@ def test_difference_intersecting():
         np.array(large), np.array(small)
     ) == shapely.difference(large, small)
 
-    # Specify keep_geom_type -> only keep points with polygon input -> empty
-    assert difference._difference_intersecting(large, small, primitivetype_id=1) is None
+    # Specify keep_geom_type -> only keep points with polygon input -> empty Point
+    # (atomic input, so an empty atomic geometry of the asked type is returned)
+    result = difference._difference_intersecting(large, small, primitivetype_id=1)
+    assert result == shapely.Point()
 
     # List of input geometries, 1 geometry to subtract
     result = difference._difference_intersecting([large, large], small)

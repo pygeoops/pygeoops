@@ -220,7 +220,10 @@ def test_simplify_topo_result_mixed(tmp_path):
                 [(10, 10), (0, 10), (0, 0), (10, 0), (10, 10)]
             )
         elif idx == 1:
-            assert geom_result is None
+            # The narrow triangle collapsed to a line, which is removed, so an empty
+            # polygon is returned
+            assert isinstance(geom_result, shapely.Polygon | shapely.MultiPolygon)
+            assert geom_result.is_empty
 
 
 def test_simplify_topo_result_GeometryCollection(tmp_path):

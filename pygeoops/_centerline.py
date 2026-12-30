@@ -59,7 +59,8 @@ def centerline(
 
     Returns:
         geometry, GeoSeries or array_like: the centerline for each of the input
-            geometries.
+            geometries. For None input geometries, the result is also None. For empty
+            input geometries, an empty LineString is returned.
 
     Examples:
         These are some more visualisation of centerlines calculated with some different
@@ -107,8 +108,10 @@ def _centerline(
     simplifytolerance: float = -0.25,
     extend: bool = False,
 ) -> BaseGeometry | None:
-    if geom is None or geom.is_empty:
+    if geom is None:
         return None
+    if geom.is_empty:
+        return shapely.LineString()
 
     try:
         # Densify lines in the input

@@ -90,6 +90,12 @@ def test_centerline_None_geometry():
     assert pygeoops.centerline(None) is None
 
 
+def test_centerline_empty_geometry():
+    result = pygeoops.centerline(shapely.Polygon())
+    assert isinstance(result, shapely.LineString)
+    assert result.is_empty
+
+
 @pytest.mark.parametrize(
     "test, min_branch_length, poly_wkt, "
     "expected_centerline_wkt, expected_centerline_extend_wkt",
