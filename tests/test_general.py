@@ -50,6 +50,8 @@ def test_collect():
     assert pygeoops.collect([Polygon(), Point()]) == GeometryCollection()
     # Empty geometries are dropped if non-empty geometries remain
     assert pygeoops.collect([Point((0, 0)), Polygon()]) == Point((0, 0))
+    # A single empty geometry is returned as-is
+    assert pygeoops.collect(Polygon()) == Polygon()
 
     # Test points
     # -----------
@@ -112,6 +114,16 @@ def test_collection_extract():
     # ---------------
     assert pygeoops.collection_extract(None, 0) is None
     assert pygeoops.collection_extract([None], 0) == [None]
+
+    # None elements in array input are preserved
+    result = pygeoops.collection_extract([None, Point((0, 0))], 1)
+    assert isinstance(result, np.ndarray)
+    assert result[0] is None
+    assert result[1] == Point((0, 0))
+
+    # Empty geometry input
+    assert pygeoops.collection_extract(Polygon(), 3) == Polygon()
+    assert pygeoops.collection_extract(Polygon(), 1) == Point()
 
     # Test dealing with points
     # ------------------------
@@ -312,6 +324,11 @@ def test_explode():
     # ----------------------------------
     assert pygeoops.explode(None) is None
 
+    # Test dealing with empty input
+    result = pygeoops.explode(Polygon())
+    assert result is not None
+    assert result.tolist() == [Polygon()]
+
     # Test dealing with points
     # ------------------------
     point = Point((0, 0))
@@ -395,6 +412,9 @@ def test_format_short(geometry, expected):
 def test_get_parts_recursive():
     # Test None input
     assert pygeoops.get_parts_recursive(None) is None
+
+    # Test empty input
+    assert pygeoops.get_parts_recursive(Polygon()).tolist() == [Polygon()]
 
     # Test simple geometries
     point = Point((0, 0))
@@ -487,6 +507,8 @@ def test_is_iterable_arraylike(test_id, input, expected):
         (np.array(None), True, None),
         (shapely.box(0, 0, 5, 5), False, Polygon),
         (np.array(shapely.box(0, 0, 5, 5)), True, Polygon),
+        (Polygon(), True, Polygon),
+        (Polygon(), False, Polygon),
     ],
 )
 def test_makevalid_keep_collapsed(
@@ -534,6 +556,11 @@ def test_makevalid_keep_collapsed(
             False,
             [Polygon, Polygon],
         ),
+        (
+            [None, shapely.box(0, 0, 1, 1), Polygon()],
+            True,
+            [None, Polygon, Polygon],
+        ),
     ],
 )
 def test_makevalid_multi(
@@ -568,12 +595,21 @@ def test_makevalid_multi(
         assert isinstance(result, np.ndarray)
     assert len(result) == len(input)
     for idx in range(len(input)):
-        assert isinstance(result[idx + start_idx], exp_geometrytype[idx])
+        if exp_geometrytype[idx] is None:
+            assert result[idx + start_idx] is None
+        else:
+            assert isinstance(result[idx + start_idx], exp_geometrytype[idx])
 
 
 def test_remove_inner_rings():
     # Test with None input
     assert pygeoops.remove_inner_rings(None, min_area_to_keep=1, crs=None) is None
+
+    # Test with empty input
+    assert (
+        pygeoops.remove_inner_rings(Polygon(), min_area_to_keep=1, crs=None)
+        == Polygon()
+    )
 
     # Apply to single Polygon, with area tolerance smaller than holes
     polygon_removerings_withholes = Polygon(
@@ -680,6 +716,12 @@ def test_subdivide():
     poly_divided = pygeoops.subdivide(poly_simple, num_coords_max)
     assert isinstance(poly_divided, np.ndarray)
     assert len(poly_divided) == 1
+
+    # Test with empty input geometry
+    poly_divided = pygeoops.subdivide(Polygon())
+    assert isinstance(poly_divided, np.ndarray)
+    assert len(poly_divided) == 1
+    assert poly_divided[0].is_empty
 
     # Regression test: grid cells that only touch the input can yield non-polygon
     # intersection results. These must be filtered out, not returned as None (as

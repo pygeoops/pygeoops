@@ -89,6 +89,12 @@ def test_centerline_box_geometries(tmp_path: Path, input_type):
 def test_centerline_None_geometry():
     assert pygeoops.centerline(None) is None
 
+    # None elements in array input are preserved
+    result = pygeoops.centerline([None, shapely.box(0, 0, 10, 10)])
+    assert isinstance(result, np.ndarray)
+    assert result[0] is None
+    assert isinstance(result[1], shapely.LineString)
+
 
 def test_centerline_empty_geometry():
     result = pygeoops.centerline(shapely.Polygon())

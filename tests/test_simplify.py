@@ -371,6 +371,12 @@ def test_simplify_None():
     result = pygeoops.simplify([None], 1)
     assert result == [None]
 
+    # Test simplify on empty geometry input
+    for algorithm in ["rdp", "lang"]:
+        result = pygeoops.simplify(shapely.Polygon(), 1, algorithm=algorithm)
+        assert isinstance(result, shapely.Polygon)
+        assert result.is_empty
+
 
 @pytest.mark.parametrize(
     "algorithm, tolerance", [("lang", 10), ("lang+", 10), ("vw", 50)]

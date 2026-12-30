@@ -226,7 +226,12 @@ def _centerline(
             lines = shapely.simplify(lines, tol)
 
         if extend:
-            lines = _extend_line.extend_line_to_geometry(lines, geom)
+            # lines is never None here, so the None case of extend_line_to_geometry
+            # cannot occur
+            lines = cast(
+                "shapely.LineString | shapely.MultiLineString",
+                _extend_line.extend_line_to_geometry(lines, geom),
+            )
 
         # Return result
         lines = shapely.normalize(lines)
