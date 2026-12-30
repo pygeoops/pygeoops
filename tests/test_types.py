@@ -5,6 +5,7 @@ Tests on the types defined in types.py.
 import re
 
 import pytest
+import shapely
 
 from pygeoops import GeometryType, PrimitiveType
 
@@ -163,3 +164,18 @@ def test_primitivetype_to_singletype():
     assert PrimitiveType.LINESTRING.to_singletype is GeometryType.LINESTRING
     assert PrimitiveType.POINT.to_singletype is GeometryType.POINT
     assert PrimitiveType.GEOMETRY.to_singletype is GeometryType.GEOMETRY
+
+
+def test_primitivetype_shapely_types():
+    assert PrimitiveType.POINT.shapely_types == (shapely.Point, shapely.MultiPoint)
+    assert PrimitiveType.LINESTRING.shapely_types == (
+        shapely.LineString,
+        shapely.MultiLineString,
+    )
+    assert PrimitiveType.POLYGON.shapely_types == (
+        shapely.Polygon,
+        shapely.MultiPolygon,
+    )
+
+    with pytest.raises(ValueError, match="no shapely_types implemented"):
+        _ = PrimitiveType.GEOMETRY.shapely_types

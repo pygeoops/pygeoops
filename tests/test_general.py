@@ -233,8 +233,7 @@ def test_collection_extract_geometries_primitivetypes():
     assert result[0] == geometrycoll
     assert result[1] == point
     assert result[2] == line
-    # Multipart parts are flattened and merged into a single multigeometry,
-    # like the fast implementation (scalar primitivetype) does.
+    # Multipart parts are flattened and merged into a single multigeometry.
     assert result[3] == MultiPolygon([poly1, poly2, poly3])
     assert result[3] == pygeoops.collection_extract(geometrycoll, 3)
 
