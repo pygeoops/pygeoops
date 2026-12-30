@@ -9,7 +9,7 @@
   found, empty input geometry, geometry collapsed during simplification, ...). `None`
   is returned only if the input is `None` (or, for `collect`, if the input list
   contains no geometry values at all). This aligns the behaviour with shapely/GEOS/
-  PostGIS (#).
+  PostGIS (#169).
 
 ### Improvements
 
@@ -18,9 +18,9 @@
 ### Bugs fixed
 
 - Fix `simplify` loosing the crs of a GeoSeries input when the default "rdp" algorithm
-  was used without `keep_points_on` (#).
+  was used without `keep_points_on` (#169).
 - Avoid that `subdivide` and `difference_all_tiled` can contain `None` elements in
-  the result array (#).
+  the result array (#169).
 
 ## 0.6.1 (2026-12-29)
 
