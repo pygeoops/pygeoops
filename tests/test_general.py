@@ -799,7 +799,7 @@ def test_collection_extract_single_edge_cases():
     with pytest.raises(
         ValueError, match="input geometry is a 1-element ndarray, extract it using"
     ):
-        pygeoops._general._collection_extract_single(np.array(point), 2)
+        pygeoops._general._collection_extract_single(cast("Any", np.array(point)), 2)
 
 
 @pytest.mark.parametrize(
