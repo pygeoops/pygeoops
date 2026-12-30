@@ -1,6 +1,4 @@
-"""
-Tests for functionalities in _grid.py.
-"""
+"""Tests for functionalities in _grid.py."""
 
 import geopandas as gpd
 import numpy as np
@@ -118,3 +116,53 @@ def test_split_tiles(bounds, nb_input_tiles, nb_tiles_wanted, exp_tiles):
     )
     # Total area of tiles should stay the same after split
     assert input_tiles_gdf.geometry.area.sum() == result_gdf.geometry.area.sum()
+
+
+@pytest.mark.parametrize(
+    "total_bounds, width, height",
+    [
+        # Floating point accumulation causes cell_left > xmax
+        ((0.0, 0.0, 0.3, 1.0), 0.1, 0.5),
+        # Floating point causes row break
+        ((0.0, 0.0, 1.0, 0.3), 0.5, 0.1),
+        # Width larger than total width
+        ((0.0, 0.0, 5.0, 10.0), 10.0, 5.0),
+    ],
+)
+def test_create_grid3_break_conditions(total_bounds, width, height):
+    """Test create_grid3 when cell bounds exceed total bounds (break conditions)."""
+    grid = pygeoops.create_grid3(
+        total_bounds=total_bounds,
+        width=width,
+        height=height,
+    )
+    assert grid is not None
+    assert isinstance(grid, np.ndarray)
+    assert len(grid) >= 1
+
+
+@pytest.mark.parametrize(
+    "total_bounds, nb_squarish_tiles, nb_squarish_tiles_max",
+    [
+        # Moderately wide area: cell width > cell height, nb_columns decremented
+        ((0.0, 0.0, 30.0, 10.0), 7, 7),
+        # Square area: cell height >= cell width, nb_rows decremented
+        ((0.0, 0.0, 10.0, 10.0), 3, 3),
+    ],
+)
+def test_create_grid2_while_loop_decrement(
+    total_bounds, nb_squarish_tiles, nb_squarish_tiles_max
+):
+    """Test create_grid2 when the while loop decrements nb_rows or nb_columns.
+
+    Rounding in the initial calculation can give more tiles than requested,
+    triggering the while loop to reduce the tile count.
+    """
+    grid = pygeoops.create_grid2(
+        total_bounds=total_bounds,
+        nb_squarish_tiles=nb_squarish_tiles,
+        nb_squarish_tiles_max=nb_squarish_tiles_max,
+    )
+    assert grid is not None
+    assert isinstance(grid, np.ndarray)
+    assert len(grid) <= nb_squarish_tiles_max

@@ -1,3 +1,5 @@
+"""Tests on extend_line."""
+
 import math
 import re
 

@@ -1,6 +1,4 @@
-"""
-Tests for centerline.
-"""
+"""Tests for centerline."""
 
 from pathlib import Path
 
@@ -13,6 +11,10 @@ import test_helper
 from shapely.geometry.base import BaseGeometry
 
 import pygeoops
+from pygeoops._centerline import (
+    _remove_short_branches,
+    _remove_short_branches_notempty,
+)
 
 # Define the box tests here so they can be used in both the box test + the array test.
 box_tests = [
@@ -242,3 +244,90 @@ def test_centerline_extend_gave_errors(densify_distance):
         poly, densify_distance=densify_distance, extend=True
     )
     assert centerline is not None
+
+
+@pytest.mark.parametrize(
+    "simplifytolerance, densify_distance, min_branch_length",
+    [
+        # Default densify computes average_width early; simplifytolerance reuses it
+        (-0.1, -1, -1),
+        (0.5, -1, -1),
+        # densify_distance=0 and min_branch_length=0: average_width computed at
+        # simplifytolerance step (covers line 224)
+        (-0.1, 0, 0),
+    ],
+)
+def test_centerline_simplifytolerance(
+    simplifytolerance, densify_distance, min_branch_length
+):
+    """Test centerline with positive and negative simplifytolerance.
+
+    Negative values trigger automatic tolerance calculation based on average width.
+    """
+    poly = shapely.from_wkt("POLYGON ((0 0, 0 10, 10 10, 10 0, 0 0))")
+    centerline = pygeoops.centerline(
+        poly,
+        simplifytolerance=simplifytolerance,
+        densify_distance=densify_distance,
+        min_branch_length=min_branch_length,
+    )
+    assert centerline is not None
+    assert isinstance(centerline, BaseGeometry)
+
+
+@pytest.mark.parametrize(
+    "line, min_branch_length, expected_is_input",
+    [
+        # LineString input is returned as-is
+        (shapely.LineString([(0, 0), (10, 0)]), 5.0, True),
+        # min_branch_length <= 0 returns input as-is
+        (
+            shapely.MultiLineString([[(0, 0), (10, 0)], [(5, 0), (5, 5)]]),
+            0.0,
+            True,
+        ),
+        # None input returns None
+        (None, 5.0, True),
+    ],
+)
+def test_centerline_remove_short_branches_early_return(
+    line, min_branch_length, expected_is_input
+):
+    """Test _remove_short_branches early return cases."""
+    result = _remove_short_branches(
+        line, min_branch_length=min_branch_length, remove_one_by_one=True
+    )
+    if line is None:
+        assert result is None
+    elif expected_is_input:
+        assert result is line
+
+
+def test_centerline_remove_short_branches_standalone():
+    """Test _remove_short_branches with standalone lines (no adjacency)."""
+    # Create a MultiLineString with two disjoint lines
+    # Neither shares endpoints, so both are standalone and should be kept
+    line1 = shapely.LineString([(0, 0), (5, 0)])
+    line2 = shapely.LineString([(10, 10), (15, 10)])
+    multiline = shapely.MultiLineString([line1, line2])
+
+    result = _remove_short_branches(
+        multiline, min_branch_length=1.0, remove_one_by_one=True
+    )
+    assert result is not None
+    # Both lines are standalone (no shared endpoints), so both should be kept
+    assert isinstance(result, shapely.MultiLineString | shapely.LineString)
+
+
+def test_centerline_remove_short_branches_notempty_fallback():
+    """Test _remove_short_branches_notempty falls back to original when empty."""
+    # Create a MultiLineString where all lines could be removed
+    line1 = shapely.LineString([(0, 0), (10, 0)])
+    line2 = shapely.LineString([(5, 0), (5, 0.5)])  # Very short branch
+    multiline = shapely.MultiLineString([line1, line2])
+
+    # With a high min_branch_length, branches would be removed
+    # but _remove_short_branches_notempty ensures non-empty result
+    result = _remove_short_branches_notempty(multiline, min_branch_length=10.0)
+    assert result is not None
+    assert not result.is_empty

@@ -80,7 +80,10 @@ def collect(geometries) -> BaseGeometry | None:
     elif result_collection_type == GeometryType.GEOMETRYCOLLECTION:
         return shapely.GeometryCollection(non_empty)
     else:
-        raise ValueError(f"Unsupported geometry type: {result_collection_type}")
+        # Unreachable: _detect_collection_type only returns handled types
+        raise ValueError(  # pragma: no cover
+            f"Unsupported geometry type: {result_collection_type}"
+        )
 
 
 def _detect_collection_type(geometries) -> GeometryType:
@@ -323,7 +326,10 @@ def _collection_extract_single(
             elif not isinstance(geom, BaseGeometry):
                 # Known geometry types of a non-kept primitivetype are skipped,
                 # like the recursive dispatch does; only non-geometry objects raise.
-                raise ValueError(f"Invalid/unsupported geometry(type): {geom}")
+                # Unreachable: GeometryCollection can only contain BaseGeometry objects
+                raise ValueError(  # pragma: no cover
+                    f"Invalid/unsupported geometry(type): {geom}"
+                )
         results = direct + nested
 
         if len(results) == 0:
@@ -361,7 +367,12 @@ def _collection_extract_single(
         assert isinstance(result, BaseGeometry)
         return result
     else:
-        raise ValueError(f"Invalid/unsupported geometry(type): {geometry}")
+        # Unreachable: all shapely geometry types are handled by the isinstance
+        # checks above (Point, MultiPoint, LineString, MultiLineString, Polygon,
+        # MultiPolygon, GeometryCollection)
+        raise ValueError(  # pragma: no cover
+            f"Invalid/unsupported geometry(type): {geometry}"
+        )
 
     # No parts of the asked primitivetype were found: return an empty geometry of the
     # asked type. For atomic input an empty atomic geometry, for multi-type or

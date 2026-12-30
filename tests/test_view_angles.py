@@ -1,3 +1,5 @@
+"""Tests on view_angles."""
+
 from typing import Any, cast
 
 import numpy as np
