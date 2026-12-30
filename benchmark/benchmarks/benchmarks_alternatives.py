@@ -1,12 +1,13 @@
-"""
-Module to benchmark pygeoops operations.
-"""
+"""Module to benchmark alternative implementations for some operations."""
 
 import logging
 from datetime import datetime
 from pathlib import Path
 
 import geopandas as gpd
+import numpy as np
+import shapely
+from shapely.tests.common import all_types
 
 from benchmark.benchmarker import RunResult, current_function_name
 from benchmark.benchmarks import testdata
@@ -22,7 +23,8 @@ def _get_version() -> str:
     return "1.0"
 
 
-def collection_extract2(tmp_dir: Path) -> RunResult:
+def collection_extract_geopandas(tmp_dir: Path) -> RunResult:
+    """Extract polygons using geopandas explode/dissolve."""
     # Init
     function_name = current_function_name()
     input_path = testdata.TestFile.AGRIPRC_2018.get_file(tmp_dir)
@@ -31,7 +33,7 @@ def collection_extract2(tmp_dir: Path) -> RunResult:
     # Go!
     start_time = datetime.now()
     # This is a (private) implementation in geopandas
-    geoms_gdf = _collection_extract2(geoms_gdf, geom_type="Polygon")
+    geoms_gdf = _collection_extract_geopandas(geoms_gdf, geom_type="Polygon")
     operation_descr = f"{function_name} on agri parcel layer BEFL (~500k polygons)"
     result = RunResult(
         package=_get_package(),
@@ -48,7 +50,7 @@ def collection_extract2(tmp_dir: Path) -> RunResult:
     return result
 
 
-def _collection_extract2(df, geom_type):
+def _collection_extract_geopandas(df, geom_type):
     # Check input
     if geom_type in ["Polygon", "MultiPolygon"]:
         geom_types = ["Polygon", "MultiPolygon"]
@@ -92,7 +94,8 @@ def _collection_extract2(df, geom_type):
     return result
 
 
-def collection_extract3(tmp_dir: Path) -> RunResult:
+def collection_extract_shapely(tmp_dir: Path) -> RunResult:
+    """Extract polygons using shapely vectorized functions."""
     # Init
     function_name = current_function_name()
     input_path = testdata.TestFile.AGRIPRC_2018.get_file(tmp_dir)
@@ -101,7 +104,7 @@ def collection_extract3(tmp_dir: Path) -> RunResult:
     # Go!
     start_time = datetime.now()
     # This is a (private) implementation in geopandas
-    geoms_gdf = _collection_extract3(geoms_gdf, geom_type="Polygon")
+    geoms_gdf = _collection_extract_shapely(geoms_gdf, geom_type="Polygon")
     operation_descr = f"{function_name} on agri parcel layer BEFL (~500k polygons)"
     result = RunResult(
         package=_get_package(),
@@ -118,11 +121,7 @@ def collection_extract3(tmp_dir: Path) -> RunResult:
     return result
 
 
-def _collection_extract3(df, geom_type):
-    import numpy as np
-    import shapely
-    from shapely.tests.common import all_types
-
+def _collection_extract_shapely(df, geom_type):
     # Make a GeometryCollection, then convert that to an array
     geom_collection = shapely.geometrycollections(all_types)
     geoms = np.array(geom_collection.geoms)
