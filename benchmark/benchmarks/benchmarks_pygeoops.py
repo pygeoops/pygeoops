@@ -5,7 +5,6 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-os.environ["USE_PYGEOS"] = "0"
 import geopandas as gpd
 import shapely
 
