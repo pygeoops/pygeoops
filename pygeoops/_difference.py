@@ -33,20 +33,18 @@ def difference_all_tiled(
         that intersect the input geometry.
 
     Args:
-        geometry (geometry): single geometry to substract geometries from.
-        geometries_to_subtract (geometry or arraylike): geometries to substract.
-        keep_geom_type (Union[bool, int], optional): True to retain only geometries in
-            the output of the primitivetype of the input. If int, you specify the
-            primitive type to retain: 0: all, 1: points, 2: lines, 3: polygons.
-            Defaults to False.
-        subdivide_coords (int): if > 0, the input geometry will be
-            subdivided to parts with about this number of points to potentially speedup
-            processing. Subdividing can result in extra collinear points being added to
-            the boundaries of the output. If <= 0, no subdividing is applied.
-            Defaults to 1000.
+        geometry: Single geometry to substract geometries from.
+        geometries_to_subtract: Geometries to substract.
+        keep_geom_type: True to retain only geometries in the output of the
+            primitivetype of the input. If int, you specify the primitive type to
+            retain: 0: all, 1: points, 2: lines, 3: polygons. Defaults to False.
+        subdivide_coords: If > 0, the input geometry will be subdivided to parts with
+            about this number of points to potentially speedup processing. Subdividing
+            can result in extra collinear points being added to the boundaries of the
+            output. If <= 0, no subdividing is applied. Defaults to 1000.
 
     Returns:
-        geometry: the geometry with the geometries_to_subtract subtracted from it.
+        The geometry with the geometries_to_subtract subtracted from it.
     """
     # Check input params/init stuff
     if geometry is None:
@@ -124,18 +122,17 @@ def difference_all(
     """Subtracts all geometries in geometries_to_subtract from the input geometry.
 
     Args:
-        geometry (geometry): single geometry to subtract geometries from.
-        geometries_to_subtract (geometry or arraylike): geometries to substract.
-        keep_geom_type (Union[bool, int], optional): True to retain only geometries in
-            the output of the primitivetype of the input. If int, specify the geometry
-            primitive type to retain: 0: all, 1: points, 2: lines, 3: polygons.
-            Defaults to False.
-        check_intersects (bool, optional): True to first check if the
-            geometries_to_subtract intersect geometry. This will be faster if some
-            geometries_to_subtract don't intersect. Defaults to False.
+        geometry: Single geometry to subtract geometries from.
+        geometries_to_subtract: Geometries to substract.
+        keep_geom_type: True to retain only geometries in the output of the
+            primitivetype of the input. If int, specify the geometry primitive type to
+            retain: 0: all, 1: points, 2: lines, 3: polygons. Defaults to False.
+        check_intersects: True to first check if the geometries_to_subtract intersect
+            geometry. This will be faster if some geometries_to_subtract don't
+            intersect. Defaults to False.
 
     Returns:
-        geometry: the geometry with the geometries_to_subtract subtracted from it.
+        The geometry with the geometries_to_subtract subtracted from it.
     """
     # Check input params
     if geometry is None:
@@ -202,14 +199,14 @@ def _difference_intersecting(
     done before.
 
     Args:
-        geometry (geometry or arraylike): geometry/geometries to subtract from.
-        geometry_to_subtract (geometry): single geometry to subtract.
-        primitivetype_id (int, optional): specify the primitivetype_id to retain:
-            0: all, 1: points, 2: lines, 3: polygons. Defaults to 0.
+        geometry: Geometry/geometries to subtract from.
+        geometry_to_subtract: Single geometry to subtract.
+        primitivetype_id: Specify the primitivetype_id to retain: 0: all, 1: points,
+            2: lines, 3: polygons. Defaults to 0.
 
     Returns:
-        geometry or arraylike: geometry or array of geometries with the
-            geometry_to_subtract subtracted from it/them.
+        Geometry or array of geometries with the geometry_to_subtract subtracted from
+        it/them.
     """
     if geometry is None:
         return None

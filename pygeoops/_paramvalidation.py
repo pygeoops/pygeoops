@@ -10,14 +10,14 @@ def keep_geom_type2primitivetype_id(
     """Interprete a keep_geom_type parameter and return the appropriate primitivetype.
 
     Args:
-        keep_geom_type (Union[bool, int]): value to check and interprete
-        geometry (geometry): the geometry
+        keep_geom_type: Value to check and interprete.
+        geometry: The geometry.
 
     Raises:
         ValueError: Invalid value for keep_geom_type.
 
     Returns:
-        int: the primitivetype id to keep: 0: all, 1: points, 2: lines, 3: polygons.
+        The primitivetype id to keep: 0: all, 1: points, 2: lines, 3: polygons.
     """
     # Determine primitivetype of input + what the output type should be
     if isinstance(keep_geom_type, bool):

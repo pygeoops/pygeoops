@@ -46,14 +46,13 @@ def buffer_by_m(
     .. versionadded:: 0.6.0
 
     Args:
-        geometry (geometry, GeoSeries or arraylike): a geometry, GeoSeries or arraylike.
-        quad_segs (int, optional): The number of segments used to approximate a
-            quarter circle. Defaults to 8.
+        geometry: A geometry, GeoSeries or arraylike.
+        quad_segs: The number of segments used to approximate a quarter circle.
+            Defaults to 8.
 
     Returns:
-        geometry, GeoSeries or array_like: the buffer for each of the input
-            geometries. For None input geometries, the result is also None. For empty
-            input geometries, an empty Polygon is returned.
+        The buffer for each of the input geometries. For None input geometries, the
+        result is also None. For empty input geometries, an empty Polygon is returned.
 
     Examples:
         An example of buffering a single LineString with M values:

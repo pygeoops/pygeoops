@@ -33,34 +33,34 @@ def centerline(
     .. plot:: code/centerline_basic.py
 
     Args:
-        geometry (geometry, GeoSeries or arraylike): a geometry, GeoSeries or arraylike.
-        densify_distance (float, optional): densify input geometry
-            so each segment has maximum this length. A reasonable value is the typical
-            minimal width of the input geometries. If a larger value is used centerlines
-            might have holes on narrow places in the input geometry. The smaller the
-            value choosen, the longer the processing will take. Defaults to -1.
+        geometry: A geometry, GeoSeries or arraylike.
+        densify_distance: Densify input geometry so each segment has maximum this
+            length. A reasonable value is the typical minimal width of the input
+            geometries. If a larger value is used centerlines might have holes on narrow
+            places in the input geometry. The smaller the value choosen, the longer the
+            processing will take. Defaults to -1.
 
               - value = 0: no densification
               - value > 0: densify using this value
               - value < 0: densify_distance = average width of geometry * abs(value)
-        min_branch_length (float, optional): minimum length for branches of the main
-            centerline. Defaults to -1.
+        min_branch_length: Minimum length for branches of the main centerline. Defaults
+            to -1.
 
               - value = 0: no branch filtering
               - value > 0: filter branches shorter than this value
               - value < 0: min_branch_length = average width of geometry * abs(value)
-        simplifytolerance (float, optional): tolerance to simplify the resulting
-            centerline (using Douglas-Peucker algoritm). Defaults to -0.25.
+        simplifytolerance: Tolerance to simplify the resulting centerline (using
+            Douglas-Peucker algoritm). Defaults to -0.25.
 
               - value = 0: no simplify
               - value > 0: simplify with this value as tolerance
               - value < 0: simplifytolerance = average width of geometry * abs(value)
-        extend (bool, optional): extend the centerline to the edge of the geometry.
+        extend: Extend the centerline to the edge of the geometry.
 
     Returns:
-        geometry, GeoSeries or array_like: the centerline for each of the input
-            geometries. For None input geometries, the result is also None. For empty
-            input geometries, an empty LineString is returned.
+        The centerline for each of the input geometries. For None input geometries, the
+        result is also None. For empty input geometries, an empty LineString is
+        returned.
 
     Examples:
         These are some more visualisation of centerlines calculated with some different
@@ -245,10 +245,10 @@ def _average_width(geom: BaseGeometry) -> float:
     """Calculate the average width for a polygon.
 
     Args:
-        geom (BaseGeometry): the input polygon
+        geom: The input polygon.
 
     Returns:
-        float: the average width
+        The average width.
     """
     return geom.length / 4 - math.sqrt(max((geom.length / 4) ** 2 - geom.area, 0))
 
@@ -262,10 +262,10 @@ def _compactness(geom: BaseGeometry) -> float:
     Is also called the Polsby-Popper index.
 
     Args:
-        geom (BaseGeometry): the input polygon
+        geom: The input polygon.
 
     Returns:
-        float: the compactness
+        The compactness.
     """
     return (4 * math.pi * geom.area) / (geom.boundary.length**2)
 
@@ -279,11 +279,11 @@ def _remove_short_branches_notempty(
     If this leads to a None or empty result, return a valid line anyway.
 
     Args:
-        line (shapely line): input line
-        min_branch_length (float): the minimum length of branches to keep.
+        line: Input line.
+        min_branch_length: The minimum length of branches to keep.
 
     Returns:
-        Union[shapely.MultiLineString, shapely.LineString, None]: the cleaned line
+        The cleaned line.
     """
     # If line already OK or minimum branch length invalid, just return input
     if line is None or isinstance(line, shapely.LineString) or min_branch_length <= 0:
@@ -318,16 +318,15 @@ def _remove_short_branches(
     """Remove all branches of the input lines shorter than min_branch_length.
 
     Args:
-        line (shapely line): input line
-        min_branch_length (float): the minimum length of branches to keep.
-        remove_one_by_one (bool): True to remove short branches one by one, with line
-            merges in between. This will give a less clean result, but will less often
-            result in an empty result.
+        line: Input line.
+        min_branch_length: The minimum length of branches to keep.
+        remove_one_by_one: True to remove short branches one by one, with line merges
+            in between. This will give a less clean result, but will less often result
+            in an empty result.
 
     Returns:
-        Union[shapely.MultiLineString, shapely.LineString, shapely.GeometryCollection,
-        None]: the cleaned line. An (empty) GeometryCollection can be returned when
-        all branches were removed, as line_merge returns that for empty input.
+        The cleaned line. An (empty) GeometryCollection can be returned when all
+        branches were removed, as line_merge returns that for empty input.
     """
     # If line already OK or minimum branch length invalid, just return input
     if line is None or isinstance(line, shapely.LineString) or min_branch_length <= 0:

@@ -26,17 +26,17 @@ def collect(geometries) -> BaseGeometry | None:
         GeometryCollection.
 
     Args:
-        geometries (geometry, GeoSeries or arraylike): geometry or arraylike.
+        geometries: Geometry or arraylike.
 
     Raises:
-        ValueError: raises an exception if one of the input geometries is of an
-            unknown type.
+        ValueError: Raises an exception if one of the input geometries is of an unknown
+            type.
 
     Returns:
-        BaseGeometry: the result. For None input, the result is None. None is also
-            returned if the list contains no geometry values at all (empty list or
-            only None elements). If the list contains geometry values but all of
-            them are empty, an empty geometry of the appropriate type is returned.
+        The result. For None input, the result is None. None is also returned if the
+        list contains no geometry values at all (empty list or only None elements). If
+        the list contains geometry values but all of them are empty, an empty geometry
+        of the appropriate type is returned.
     """
     # If geometry_list is None or no list, just return itself
     if geometries is None:
@@ -87,10 +87,10 @@ def _detect_collection_type(geometries) -> GeometryType:
     """Determine the appropriate collection type for a list of geometries.
 
     Args:
-        geometries (list): list of geometries, should contain at least one element.
+        geometries: List of geometries, should contain at least one element.
 
     Returns:
-        GeometryType: the collection type to use to collect the geometries.
+        The collection type to use to collect the geometries.
     """
     result_collection_type = None
     for geom in geometries:
@@ -134,22 +134,21 @@ def collection_extract(
         - Empty multipart geometries of a kept type are returned as-is.
 
     Args:
-        geometry (geometry, GeoSeries or arraylike): geometry or arraylike.
-        primitivetype (Union[int, PrimitiveType] or arraylike): the type of geometries
-            to keep in the output. Either one or an arraylike of PrimitiveType or an int
-            with one of the following values: 0: all, 1: points, 2: lines, 3: polygons.
+        geometry: Geometry or arraylike.
+        primitivetype: The type of geometries to keep in the output. Either one or an
+            arraylike of PrimitiveType or an int with one of the following values: 0:
+            all, 1: points, 2: lines, 3: polygons.
 
     Raises:
-        ValueError: if geometry is an unsupported geometry type or (a) primitivetype is
+        ValueError: If geometry is an unsupported geometry type or (a) primitivetype is
             invalid.
 
     Returns:
-        Union[BaseGeometry, NDArray[np.object_], GeoSeries, None]: geometry or array
-            of geometries containing only parts of the primitive type specified. If no
-            parts of the requested type are found, an empty geometry of the requested
-            type is returned: an empty atomic geometry for atomic input, an empty
-            multitype for multi-type or collection input. For None input geometries, the
-            result is also None.
+        Geometry or array of geometries containing only parts of the primitive type
+        specified. If no parts of the requested type are found, an empty geometry of the
+        requested type is returned: an empty atomic geometry for atomic input, an empty
+        multitype for multi-type or collection input. For None input geometries, the
+        result is also None.
     """
     if geometry is None:
         return None
@@ -377,12 +376,10 @@ def empty(geometrytype: int | GeometryType | None) -> BaseGeometry | None:
     """Generate an empty geometry of the type specified.
 
     Args:
-        geometrytype (GeometryType or int): geometrytype or geometrytype id of the empty
-            geometry to return.
+        geometrytype: Geometrytype or geometrytype id of the empty geometry to return.
 
     Returns:
-        Optional[BaseGeometry]: empty geometry of the type asked. For None input, the
-            result is None.
+        Empty geometry of the type asked. For None input, the result is None.
     """
     if geometrytype is None:
         return None
@@ -396,11 +393,10 @@ def explode(geometry: BaseGeometry | None) -> NDArray[np.object_] | None:
     """Return the parts of the input as an array.
 
     Args:
-        geometry (BaseGeometry, optional): geometry to explode.
+        geometry: Geometry to explode.
 
     Returns:
-        Optional[NDArray[np.object_]]: array with the parts of the input geometry.
-            For None input, the result is None.
+        Array with the parts of the input geometry. For None input, the result is None.
 
     """
     warnings.warn(
@@ -441,10 +437,10 @@ def format_short(geometry: BaseGeometry | None) -> str:
     """Formats a geometry with only the first point included for display.
 
     Args:
-        geometry (BaseGeometry, optional): The geometry to format.
+        geometry: The geometry to format.
 
     Returns:
-        str: A string representation of the geometry including only the first point.
+        A string representation of the geometry including only the first point.
     """
     if geometry is None:
         return "None"
@@ -499,11 +495,10 @@ def get_parts_recursive(geometry: BaseGeometry | None):
     .. versionadded:: 0.6.0
 
     Args:
-        geometry (BaseGeometry, optional): geometry to get the parts for.
+        geometry: Geometry to get the parts for.
 
     Returns:
-        Optional[NDArray[BaseGeometry]]: array of simple geometries. For None input,
-            the result is None.
+        Array of simple geometries. For None input, the result is None.
 
     """
     if geometry is None:
@@ -538,12 +533,12 @@ def get_primitivetype_id(geometry) -> int | NDArray[np.number]:
     """Determines for each input geometry which is the primitive type of the geometry.
 
     Args:
-        geometry (geometry, GeoSeries or arraylike): geometry or arraylike.
+        geometry: Geometry or arraylike.
 
     Returns:
-        Union[int, NDArray[np.number]]: int or array of integers with for each input
-            geometry its Primitivetype_id. For None input, 0 (PrimitiveType.GEOMETRY)
-            is returned, like for geometry collections.
+        Int or array of integers with for each input geometry its Primitivetype_id. For
+        None input, 0 (PrimitiveType.GEOMETRY) is returned, like for geometry
+        collections.
     """
     # Prepare input
     geometry = _extract_0dim_ndarray(geometry)
@@ -580,17 +575,16 @@ def make_valid(geometry, keep_collapsed: bool = True, only_if_invalid: bool = Fa
     `keep_collapsed=True`.
 
     Args:
-        geometry (geometry, GeoSeries or arraylike): geometry or arraylike.
-        keep_collapsed (bool, optional): When False, geometry components that collapse
-            to a lower dimensionality, for example a one-point linestring, are dropped.
-            Defaults to True.
-        only_if_invalid (bool, optional): When True, `is_valid` is ran before applying
-            `make_valid` only for the geometries that need it. If many input geometries
-            are valid this is faster.
+        geometry: Geometry or arraylike.
+        keep_collapsed: When False, geometry components that collapse to a lower
+            dimensionality, for example a one-point linestring, are dropped. Defaults
+            to True.
+        only_if_invalid: When True, `is_valid` is ran before applying `make_valid` only
+            for the geometries that need it. If many input geometries are valid this is
+            faster.
 
     Returns:
-        geometry, GeoSeries or array_like: the valid version for each of the input
-            geometries.
+        The valid version for each of the input geometries.
     """
     # Prepare input
     geometry = _extract_0dim_ndarray(geometry)
@@ -641,19 +635,18 @@ def remove_inner_rings(
     """Remove (small) inner rings from a (multi)polygon.
 
     Args:
-        geometry (Union[shapely.Polygon, shapely.MultiPolygon, None]): polygon geometry.
-        min_area_to_keep (float): keep the inner rings with at least this area
-            in the coordinate units (typically m). If 0.0, no inner rings are kept.
-        crs (Union[str, pyproj.CRS]): the projection of the geometry. Passing
-            None is fine if min_area_to_keep and/or the geometry is in a
-            projected crs (not in degrees). Otherwise the/a crs should be passed.
+        geometry: Polygon geometry.
+        min_area_to_keep: Keep the inner rings with at least this area in the
+            coordinate units (typically m). If 0.0, no inner rings are kept.
+        crs: The projection of the geometry. Passing None is fine if min_area_to_keep
+            and/or the geometry is in a projected crs (not in degrees). Otherwise the/a
+            crs should be passed.
 
     Raises:
-        Exception: if the input geometry is no (multi)polygon.
+        Exception: If the input geometry is no (multi)polygon.
 
     Returns:
-        Union[shapely.Polygon, shapely.MultiPolygon, None]: the resulting
-            (multi)polygon. For None input, the result is None.
+        The resulting (multi)polygon. For None input, the result is None.
     """
     # If input geom is None, just return.
     if geometry is None:
@@ -725,19 +718,19 @@ def subdivide(
     """Divide the input geometry to smaller parts using rectilinear lines.
 
     Args:
-        geometry (geometry): the geometry to subdivide.
-        num_coords_max (int): number of coordinates per subdivision to aim for. In the
+        geometry: The geometry to subdivide.
+        num_coords_max: Number of coordinates per subdivision to aim for. In the
             current implementation, num_coords_max will be the average number of
             coordinates the subdividions will consist of. If <=0, no subdivision is
             applied. Defaults to 1000.
 
     Raises:
-        ValueError: if geometry is not a shapely geometry.
+        ValueError: If geometry is not a shapely geometry.
 
     Returns:
-        array of geometries: if geometry has < num_coords_max coordinates, the array
-            will contain the input geometry. Otherwise it will contain subdivisions.
-            For None input, the result is None.
+        If geometry has < num_coords_max coordinates, the array will contain the input
+        geometry. Otherwise it will contain subdivisions. For None input, the result is
+        None.
     """
     if geometry is None:
         return None

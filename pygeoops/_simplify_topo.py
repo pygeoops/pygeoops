@@ -28,20 +28,18 @@ def simplify_topo(
     """Applies simplify while retaining common boundaries between all input geometries.
 
     Args:
-        geometry (geometry, GeoSeries or arraylike): a geometry, GeoSeries or arraylike.
-        tolerance (float): tolerance to use for simplify:
+        geometry: A geometry, GeoSeries or arraylike.
+        tolerance: Tolerance to use for simplify:
             * "rdp": distance to use as tolerance
             * "lang": distance to use as tolerance
             * "vw": area to use as tolerance
-        algorithm (str, optional): algorithm to use. Defaults to "rdp".
+        algorithm: Algorithm to use. Defaults to "rdp".
             * "rdp": Ramer Douglas Peuker
             * "lang": Lang
             * "vw": Visvalingal Whyatt
-        lookahead (int, optional): lookahead value for algorithms that use this.
-            Defaults to 8.
-        keep_points_on (Optional[BaseGeometry], optional): points that
-            intersect with this geometry won't be removed by the simplification.
-            Defaults to None.
+        lookahead: Lookahead value for algorithms that use this. Defaults to 8.
+        keep_points_on: Points that intersect with this geometry won't be removed by the
+            simplification. Defaults to None.
 
     Returns:
         The simplified geometry/geometries. If the input is a GeoSeries the result is

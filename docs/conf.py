@@ -28,7 +28,7 @@ devdir = "./"
 # -- Project information -----------------------------------------------------
 
 project = "pygeoops"
-copyright = "2023, Pieter Roggemans"
+copyright = "2027, Pieter Roggemans"
 author = "Pieter Roggemans"
 
 # The full version, including alpha/beta/rc tags
@@ -54,6 +54,11 @@ extensions = [
 
 autosummary_generate = True
 autodoc_member_order = "bysource"
+
+# Render type annotations in the parameter/return descriptions instead of the
+# signature; docstring types were removed so annotations are the single source.
+autodoc_typehints = "description"
+napoleon_use_rtype = False
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]

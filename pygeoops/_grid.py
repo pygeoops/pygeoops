@@ -23,13 +23,12 @@ def create_grid(
     """Creates a grid with tiles of the width and height specified.
 
     Args:
-        total_bounds (Tuple[float, float, float, float]): bounds of the grid to be
-            created.
-        nb_columns (int): number of columns the grid should have.
-        nb_rows (int): number of rows the grid should have.
+        total_bounds: Bounds of the grid to be created.
+        nb_columns: Number of columns the grid should have.
+        nb_rows: Number of rows the grid should have.
 
     Returns:
-        NDArray[np.object_]: ndarray with tiles.
+        Ndarray with tiles.
     """
     xmin, ymin, xmax, ymax = total_bounds
     width = (xmax - xmin) / nb_columns
@@ -46,15 +45,14 @@ def create_grid3(
     """Creates a grid with tiles of the width and height specified.
 
     Args:
-        total_bounds (Tuple[float, float, float, float]): bounds of the grid to be
-            created.
-        width (float): width of the tiles.
-        height (float): height of the tiles.
-        number_decimals (int, optional): the number of decimals the coordinates of the
-            grid will have. Defaults to None, so no rounding.
+        total_bounds: Bounds of the grid to be created.
+        width: Width of the tiles.
+        height: Height of the tiles.
+        number_decimals: The number of decimals the coordinates of the grid will have.
+            Defaults to None, so no rounding.
 
     Returns:
-        NDArray[np.object_]: ndarray with tiles.
+        Ndarray with tiles.
     """
     xmin, ymin, xmax, ymax = total_bounds
     rows = math.ceil((ymax - ymin) / height)
@@ -98,13 +96,12 @@ def create_grid2(
     """Creates a grid with about the indicated number of ~square tiles.
 
     Args:
-        total_bounds (Tuple[float, float, float, float]): bounds of the grid to be
-            created.
-        nb_squarish_tiles (int): indication of the number of tiles wanted.
-        nb_squarish_tiles_max (int, optional): the maximum number of tiles.
+        total_bounds: Bounds of the grid to be created.
+        nb_squarish_tiles: Indication of the number of tiles wanted.
+        nb_squarish_tiles_max: The maximum number of tiles.
 
     Returns:
-        NDArray[np.object_]: ndarray with tiles.
+        Ndarray with tiles.
     """
     # Check input
     if nb_squarish_tiles <= 0:
@@ -153,12 +150,12 @@ def split_tiles(input_tiles: GeoDataFrame, nb_tiles_wanted: int) -> GeoDataFrame
     GeoDataFrame will be retained in the result.
 
     Args:
-        input_tiles (GeoDataFrame): the input tiles to split.
-        nb_tiles_wanted (int): the number of tiles wanted in the result.
+        input_tiles: The input tiles to split.
+        nb_tiles_wanted: The number of tiles wanted in the result.
 
     Returns:
-        GeoDataFrame: tiles that are the result of splitting input tiles and approaching
-            nb_tiles_wanted as close as possible.
+        Tiles that are the result of splitting input tiles and approaching
+        nb_tiles_wanted as close as possible.
     """
     nb_tiles = len(input_tiles)
     if nb_tiles >= nb_tiles_wanted:
