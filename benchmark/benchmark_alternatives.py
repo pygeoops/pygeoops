@@ -9,7 +9,8 @@ def main():
     benchmarker.run_benchmarks(
         modules_to_run=["benchmarks_alternatives"],
         functions_to_run=[
-            "collection_extract2",
+            "collection_extract_geopandas",
+            "collection_extract_shapely",
             # "simplify_lang",
             # "simplify_lang_plus",
             # "simplify_rdp",

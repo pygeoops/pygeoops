@@ -10,7 +10,7 @@ def main():
         modules_to_run=["benchmarks_pygeoops"],
         functions_to_run=[
             "collection_extract",
-            "buffer_by_m_lines",
+            # "buffer_by_m_lines",
             # "simplify_lang",
             # "simplify_lang_plus",
             # "simplify_rdp",

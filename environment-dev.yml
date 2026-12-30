@@ -12,7 +12,7 @@ dependencies:
   # optional
   - simplification
   # benchmark
-  #- geofileops
+  - geofileops
   - pandas
   - pandas-stubs
   # testing
