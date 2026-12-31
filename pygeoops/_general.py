@@ -14,6 +14,10 @@ from shapely.geometry.base import BaseGeometry, BaseMultipartGeometry
 import pygeoops
 from pygeoops._types import GeometryType, PrimitiveType, ZeroDimGeometryArray
 
+# The "method" and "keep_collapsed" parameters of shapely.make_valid were added
+# in shapely 2.1.0. Before that, make_valid always used the "linework" method.
+_SHAPELY_GE_2_1 = tuple(int(x) for x in shapely.__version__.split(".")[:2]) >= (2, 1)
+
 # Policy for handling invalid geometries that can be created when merging polygons
 # into a MultiPolygon (touching/overlapping rings make a MultiPolygon invalid).
 OnInvalidType = Literal[
@@ -47,8 +51,10 @@ def collect(
             as-is), "geometrycollection" (return GeometryCollection of the parts,
             the default), "make_valid_linework" (apply shapely.make_valid with
             method="linework"), "make_valid_structure" (apply shapely.make_valid
-            with method="structure"). Both make_valid options filter the result
-            to polygons only.
+            with method="structure", requires shapely >= 2.1). Both make_valid
+            options filter the result to polygons only.
+
+            .. versionadded:: 0.7.0
 
     Raises:
         ValueError: Raises an exception if one of the input geometries is of an unknown
@@ -186,7 +192,12 @@ def _validate_multipolygon(
     if on_invalid == "geometrycollection":
         return shapely.GeometryCollection(parts)
     elif on_invalid == "make_valid_linework":
-        validated = shapely.make_valid(result, method="linework")
+        # The "method" parameter requires shapely >= 2.1; before that make_valid
+        # was always "linework", so calling without "method" is equivalent.
+        if _SHAPELY_GE_2_1:
+            validated = shapely.make_valid(result, method="linework")
+        else:
+            validated = shapely.make_valid(result)
         # Linework can return collapsed lower-dimensional parts (lines, points)
         # alongside the polygons, so extract only polygons.
         # on_invalid="keep" is used because make_valid output is already valid.
@@ -194,6 +205,12 @@ def _validate_multipolygon(
         assert isinstance(extracted, BaseGeometry)
         return extracted
     elif on_invalid == "make_valid_structure":
+        if not _SHAPELY_GE_2_1:
+            raise ValueError(
+                "on_invalid='make_valid_structure' requires shapely >= 2.1. "
+                f"Installed version: {shapely.__version__}. "
+                "Use 'make_valid_linework' instead."
+            )
         return shapely.make_valid(result, method="structure", keep_collapsed=False)
     elif on_invalid == "warn":
         warnings.warn(
@@ -236,8 +253,10 @@ def collection_extract(
             as-is), "geometrycollection" (return GeometryCollection of the parts,
             the default), "make_valid_linework" (apply shapely.make_valid with
             method="linework"), "make_valid_structure" (apply shapely.make_valid
-            with method="structure"). Both make_valid options filter the result
-            to polygons only.
+            with method="structure", requires shapely >= 2.1). Both make_valid
+            options filter the result to polygons only.
+
+            .. versionadded:: 0.7.0
 
     Raises:
         ValueError: If geometry is an unsupported geometry type, (a) primitivetype is
