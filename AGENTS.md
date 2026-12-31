@@ -57,6 +57,9 @@ deliberately, not incidentally.
   inline suppressions.
 - Prefer extending existing parametrized tests with new cases over adding
   near-duplicate test functions.
+- When adding new functions or helpers to a module, place new public functions
+  before existing private helpers, and new private helpers after existing public
+  functions. Don't reorder existing code — only apply this to additions.
 - User-facing changes get an entry in `CHANGELOG.md` under the unreleased
   section (categories such as "Improvements" and "Bugs fixed").
 

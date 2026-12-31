@@ -16,6 +16,12 @@
 
 ### Improvements
 
+- Add `on_invalid` parameter to `collect` and `collection_extract` to control how
+  invalid geometries are handled when merging polygons into a MultiPolygon
+  (touching/overlapping rings). Options: "raise", "warn", "keep",
+  "geometrycollection" (default, preserves existing behaviour),
+  "make_valid_linework" and "make_valid_structure" (apply shapely.make_valid
+  with the respective method, filtering the result to polygons only).
 - Improve typing information by using ty as type checker (#167).
 - Improve performance of `collection_extract`, especially for arraylike input and
   geometrycollections, by vectorizing the main processing loop (#126).
