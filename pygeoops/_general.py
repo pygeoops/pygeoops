@@ -32,12 +32,15 @@ def collect(
 ) -> BaseGeometry | None:
     """Collects a list of geometries to one (multi)geometry.
 
-    Elements in the list that are None or empty geometries are dropped.
+    Remarks:
 
-    Examples:
-      * if the list contains only Polygon's, returns a MultiPolygon.
-      * if the list contains different types (and Multipolygon != Polygon!), returns a
+      - Elements in the list that are None or empty geometries are dropped.
+      - If the list contains only Polygon's, returns a MultiPolygon.
+      - If the list contains different types (and Multipolygon != Polygon!), returns a
         GeometryCollection.
+      - If multiple polygons are extracted and they are adjacent or overlapping, the
+        resulting MultiPolygon would be invalid. The `on_invalid` parameter
+        determines what is returned in that case.
 
     Args:
         geometries: Geometry or arraylike.
@@ -235,7 +238,8 @@ def collection_extract(
 ) -> BaseGeometry | NDArray[np.object_] | GeoSeries | None:
     """Extracts the parts from the input that comply with the type specified.
 
-    Notes:
+    Remarks:
+
         - If multiple polygons are extracted and they are adjacent or overlapping, the
           resulting MultiPolygon would be invalid. The `on_invalid` parameter
           determines what is returned in that case.
