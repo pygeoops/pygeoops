@@ -41,6 +41,7 @@ TOUCHING_POLYGONS = [BOX0_5, BOX5_10]
 
 
 def test_collect():
+    """Base tests."""
     # Test dealing with None/empty input
     # ----------------------------------
     assert pygeoops.collect(None) is None
@@ -111,9 +112,7 @@ def test_collect():
 
 
 def test_collection_extract():
-    """
-    Base tests
-    """
+    """Base tests."""
     # Test None input
     # ---------------
     assert pygeoops.collection_extract(None, 1) is None
@@ -182,9 +181,7 @@ def test_collection_extract():
 
 @pytest.mark.parametrize("input_type", ["geoseries", "ndarray", "list"])
 def test_collection_extract_geometries(input_type):
-    """
-    Test collection_extract with several geometries as input and extracting only points.
-    """
+    """Test with several geometries as input and extracting only points."""
     # Prepare test data
     point = Point((0, 0))
     multipoint = MultiPoint([point, point])
@@ -262,6 +259,7 @@ def test_collection_extract_geometries_primitivetypes():
 
 
 def test_collection_extract_invalid_params():
+    """Test collection_extract with invalid parameters."""
     with pytest.raises(ValueError, match="Invalid value for primitivetype: 5"):
         pygeoops.collection_extract(Point((0, 0)), primitivetype=5)
     with pytest.raises(ValueError, match="Invalid value for primitivetype: -5"):
@@ -283,26 +281,25 @@ def test_collection_extract_invalid_params():
         pygeoops.collection_extract(Point((0, 0)), primitivetype=[1, 2])
 
 
-@pytest.mark.parametrize("test", ["adjacent", "disjoint"])
-def test_collection_extract_polygons(test):
-    # Create geometrycollection with two polygons that are right next to each other
-    box0_4 = shapely.box(0, 0, 4, 5)
-    box0_5 = shapely.box(0, 0, 5, 5)
-    box5_10 = shapely.box(5, 0, 10, 5)
-
-    if test == "adjacent":
-        collection_poly = GeometryCollection([box0_5, box5_10])
-
-        # Result should stay a GeometryCollection(, because a multipolygon where outer
-        # rings have common border is not valid.
-        expected_result = collection_poly
-
-    elif test == "disjoint":
-        collection_poly = GeometryCollection([box0_4, box5_10])
-
-        # Result should be a multipolygon, because the polygons aren't adjacent
-        expected_result = MultiPolygon([box0_4, box5_10])
-
+@pytest.mark.parametrize(
+    "collection_poly, expected_result",
+    [
+        # Adjacent polygons: result stays a GeometryCollection, because a multipolygon
+        # where outer rings have a common border is not valid
+        (
+            GeometryCollection(TOUCHING_POLYGONS),
+            GeometryCollection(TOUCHING_POLYGONS),
+        ),
+        # Disjoint polygons: result is a MultiPolygon
+        (
+            GeometryCollection([shapely.box(0, 0, 4, 5), BOX5_10]),
+            MultiPolygon([shapely.box(0, 0, 4, 5), BOX5_10]),
+        ),
+    ],
+    ids=["adjacent", "disjoint"],
+)
+def test_collection_extract_polygons(collection_poly, expected_result):
+    """Test collection_extract for polygons."""
     # Extract polygons
     result = pygeoops.collection_extract(collection_poly, primitivetype=3)
 
@@ -504,6 +501,7 @@ def test_collection_extract_multi_consistency():
 
 
 def test_empty():
+    """Test pygeoops.empty with various geometry types."""
     assert pygeoops.empty(None) is None
     assert pygeoops.empty(1) == Point()
     assert pygeoops.empty(2) == LineString()
@@ -522,6 +520,7 @@ def test_empty():
 
 @pytest.mark.filterwarnings("ignore:Deprecated")
 def test_explode():
+    """Test pygeoops.explode with various geometry types."""
     # Test dealing with None/empty input
     # ----------------------------------
     assert pygeoops.explode(None) is None
@@ -613,6 +612,7 @@ def test_format_short(geometry, expected):
 
 
 def test_get_parts_recursive():
+    """Test pygeoops.get_parts_recursive with various geometry types."""
     # Test None input
     assert pygeoops.get_parts_recursive(None) is None
 
@@ -658,11 +658,13 @@ def test_get_parts_recursive():
     ],
 )
 def test_get_primitivetype_id(test_id, input, expected_id):
+    """Test pygeoops.get_primitivetype_id with various inputs."""
     # Test for one geometry
     assert pygeoops.get_primitivetype_id(input) == expected_id
 
 
 def test_get_primitivetype_ids():
+    """Test get_primitivetype_ids with a list of various geometry types."""
     # Test with list of all different types
     input = [
         Point(),
