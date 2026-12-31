@@ -12,11 +12,8 @@ from numpy.typing import ArrayLike, NDArray
 from shapely.geometry.base import BaseGeometry, BaseMultipartGeometry
 
 import pygeoops
+from pygeoops._compat import SHAPELY_GTE_2_1_0
 from pygeoops._types import GeometryType, PrimitiveType, ZeroDimGeometryArray
-
-# The "method" and "keep_collapsed" parameters of shapely.make_valid were added
-# in shapely 2.1.0. Before that, make_valid always used the "linework" method.
-_SHAPELY_GE_2_1 = tuple(int(x) for x in shapely.__version__.split(".")[:2]) >= (2, 1)
 
 # Policy for handling invalid geometries that can be created when merging polygons
 # into a MultiPolygon (touching/overlapping rings make a MultiPolygon invalid).
@@ -46,13 +43,16 @@ def collect(
         geometries: Geometry or arraylike.
         on_invalid: How to handle invalid geometries that can be created when merging
             polygons into a MultiPolygon (touching/overlapping rings make a
-            MultiPolygon invalid). One of: "raise" (raise ValueError), "warn" (issue
-            warning and return invalid geometry), "keep" (return invalid geometry
-            as-is), "geometrycollection" (return GeometryCollection of the parts,
-            the default), "make_valid_linework" (apply shapely.make_valid with
-            method="linework"), "make_valid_structure" (apply shapely.make_valid
-            with method="structure", requires shapely >= 2.1). Both make_valid
-            options filter the result to polygons only.
+            MultiPolygon invalid). One of:
+
+            - "raise": Raise ValueError.
+            - "warn": Issue warning and return invalid geometry.
+            - "keep": Return invalid geometry as-is.
+            - "geometrycollection": Return GeometryCollection of the parts (the
+              default).
+            - "make_valid_linework": Apply shapely.make_valid with method="linework".
+            - "make_valid_structure": Apply shapely.make_valid with method="structure".
+              Requires shapely >= 2.1.
 
             .. versionadded:: 0.7.0
 
@@ -164,14 +164,14 @@ def _validate_multipolygon(
         result: The MultiPolygon that was created, possibly invalid.
         parts: The original polygon parts that were merged into the MultiPolygon.
         on_invalid: The policy to apply when the MultiPolygon is invalid:
+
             - "raise": Raise a ValueError.
             - "warn": Issue a warning and return the invalid MultiPolygon.
             - "keep": Return the invalid MultiPolygon as-is.
             - "geometrycollection": Return a GeometryCollection of the parts.
-            - "make_valid_linework": Apply shapely.make_valid(method="linework"),
-              then filter to polygons via collection_extract.
-            - "make_valid_structure": Apply shapely.make_valid(method="structure",
-              keep_collapsed=False), which natively drops collapsed parts.
+            - "make_valid_linework": Apply shapely.make_valid with method="linework".
+            - "make_valid_structure": Apply shapely.make_valid with method="structure".
+              Requires shapely >= 2.1.
 
     Returns:
         The result geometry according to the on_invalid policy. If the MultiPolygon
@@ -194,7 +194,7 @@ def _validate_multipolygon(
     elif on_invalid == "make_valid_linework":
         # The "method" parameter requires shapely >= 2.1; before that make_valid
         # was always "linework", so calling without "method" is equivalent.
-        if _SHAPELY_GE_2_1:
+        if SHAPELY_GTE_2_1_0:
             validated = shapely.make_valid(result, method="linework")
         else:
             validated = shapely.make_valid(result)
@@ -205,7 +205,7 @@ def _validate_multipolygon(
         assert isinstance(extracted, BaseGeometry)
         return extracted
     elif on_invalid == "make_valid_structure":
-        if not _SHAPELY_GE_2_1:
+        if not SHAPELY_GTE_2_1_0:
             raise ValueError(
                 "on_invalid='make_valid_structure' requires shapely >= 2.1. "
                 f"Installed version: {shapely.__version__}. "
@@ -248,13 +248,16 @@ def collection_extract(
             all, 1: points, 2: lines, 3: polygons.
         on_invalid: How to handle invalid geometries that can be created when merging
             polygons into a MultiPolygon (touching/overlapping rings make a
-            MultiPolygon invalid). One of: "raise" (raise ValueError), "warn" (issue
-            warning and return invalid geometry), "keep" (return invalid geometry
-            as-is), "geometrycollection" (return GeometryCollection of the parts,
-            the default), "make_valid_linework" (apply shapely.make_valid with
-            method="linework"), "make_valid_structure" (apply shapely.make_valid
-            with method="structure", requires shapely >= 2.1). Both make_valid
-            options filter the result to polygons only.
+            MultiPolygon invalid). One of:
+
+            - "raise": Raise ValueError.
+            - "warn": Issue warning and return invalid geometry.
+            - "keep": Return invalid geometry as-is.
+            - "geometrycollection": Return GeometryCollection of the parts (the
+              default).
+            - "make_valid_linework": Apply shapely.make_valid with method="linework".
+            - "make_valid_structure": Apply shapely.make_valid with method="structure".
+              Requires shapely >= 2.1.
 
             .. versionadded:: 0.7.0
 
