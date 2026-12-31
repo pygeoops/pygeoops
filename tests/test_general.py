@@ -1,5 +1,6 @@
 """Tests for functionalities in _general."""
 
+import re
 from typing import Any, cast
 
 import geopandas as gpd
@@ -15,10 +16,11 @@ from shapely import (
     Point,
     Polygon,
 )
+from shapely.geometry.base import BaseGeometry
 
 import pygeoops
-import pygeoops._general
 from pygeoops import PrimitiveType
+from pygeoops._compat import SHAPELY_GTE_2_1_0
 
 MULTIPOLY_INVALID_1_COLLAPSING_LINE = MultiPolygon(
     [
@@ -32,9 +34,14 @@ LINESTRING_INVALID_2_COLLAPSING_POINT = MultiLineString(
         LineString([(1, 1), (1, 1)]),
     ]
 )
+# Two touching boxes: merging them creates an invalid MultiPolygon (touching rings)
+BOX0_5 = shapely.box(0, 0, 5, 5)
+BOX5_10 = shapely.box(5, 0, 10, 5)
+TOUCHING_POLYGONS = [BOX0_5, BOX5_10]
 
 
 def test_collect():
+    """Base tests."""
     # Test dealing with None/empty input
     # ----------------------------------
     assert pygeoops.collect(None) is None
@@ -105,9 +112,7 @@ def test_collect():
 
 
 def test_collection_extract():
-    """
-    Base tests
-    """
+    """Base tests."""
     # Test None input
     # ---------------
     assert pygeoops.collection_extract(None, 1) is None
@@ -176,9 +181,7 @@ def test_collection_extract():
 
 @pytest.mark.parametrize("input_type", ["geoseries", "ndarray", "list"])
 def test_collection_extract_geometries(input_type):
-    """
-    Test collection_extract with several geometries as input and extracting only points.
-    """
+    """Test with several geometries as input and extracting only points."""
     # Prepare test data
     point = Point((0, 0))
     multipoint = MultiPoint([point, point])
@@ -256,6 +259,7 @@ def test_collection_extract_geometries_primitivetypes():
 
 
 def test_collection_extract_invalid_params():
+    """Test collection_extract with invalid parameters."""
     with pytest.raises(ValueError, match="Invalid value for primitivetype: 5"):
         pygeoops.collection_extract(Point((0, 0)), primitivetype=5)
     with pytest.raises(ValueError, match="Invalid value for primitivetype: -5"):
@@ -277,26 +281,25 @@ def test_collection_extract_invalid_params():
         pygeoops.collection_extract(Point((0, 0)), primitivetype=[1, 2])
 
 
-@pytest.mark.parametrize("test", ["adjacent", "disjoint"])
-def test_collection_extract_polygons(test):
-    # Create geometrycollection with two polygons that are right next to each other
-    box0_4 = shapely.box(0, 0, 4, 5)
-    box0_5 = shapely.box(0, 0, 5, 5)
-    box5_10 = shapely.box(5, 0, 10, 5)
-
-    if test == "adjacent":
-        collection_poly = GeometryCollection([box0_5, box5_10])
-
-        # Result should stay a GeometryCollection(, because a multipolygon where outer
-        # rings have common border is not valid.
-        expected_result = collection_poly
-
-    elif test == "disjoint":
-        collection_poly = GeometryCollection([box0_4, box5_10])
-
-        # Result should be a multipolygon, because the polygons aren't adjacent
-        expected_result = MultiPolygon([box0_4, box5_10])
-
+@pytest.mark.parametrize(
+    "collection_poly, expected_result",
+    [
+        # Adjacent polygons: result stays a GeometryCollection, because a multipolygon
+        # where outer rings have a common border is not valid
+        (
+            GeometryCollection(TOUCHING_POLYGONS),
+            GeometryCollection(TOUCHING_POLYGONS),
+        ),
+        # Disjoint polygons: result is a MultiPolygon
+        (
+            GeometryCollection([shapely.box(0, 0, 4, 5), BOX5_10]),
+            MultiPolygon([shapely.box(0, 0, 4, 5), BOX5_10]),
+        ),
+    ],
+    ids=["adjacent", "disjoint"],
+)
+def test_collection_extract_polygons(collection_poly, expected_result):
+    """Test collection_extract for polygons."""
     # Extract polygons
     result = pygeoops.collection_extract(collection_poly, primitivetype=3)
 
@@ -318,6 +321,159 @@ def test_collection_extract_polygons(test):
     )
     assert isinstance(result, np.ndarray)
     assert result[0] == expected_result
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        # Touching polygons: merging them creates an invalid MultiPolygon
+        TOUCHING_POLYGONS,
+        # Contains a degenerate polygon that collapses to a line during
+        # make_valid. The line should be removed from the output.
+        list(MULTIPOLY_INVALID_1_COLLAPSING_LINE.geoms),
+    ],
+    ids=["adjacent", "collapsing"],
+)
+@pytest.mark.parametrize(
+    "on_invalid, expected_type",
+    [
+        ("geometrycollection", GeometryCollection),
+        ("keep", MultiPolygon),
+        # Both make_valid options are routed through collection_extract(
+        # primitivetype=3), so the output is always polygon-only
+        ("make_valid_linework", (Polygon, MultiPolygon)),
+        ("make_valid_structure", (Polygon, MultiPolygon)),
+    ],
+    ids=["geometrycollection", "keep", "make_valid_linework", "make_valid_structure"],
+)
+def test_collection_extract_on_invalid(on_invalid, expected_type, parts):
+    """Test the on_invalid parameter of collection_extract with invalid results."""
+    if on_invalid == "make_valid_structure" and not SHAPELY_GTE_2_1_0:
+        pytest.skip("make_valid_structure requires shapely >= 2.1")
+
+    result = pygeoops.collection_extract(
+        GeometryCollection(parts), primitivetype=3, on_invalid=on_invalid
+    )
+
+    assert isinstance(result, BaseGeometry)
+    assert isinstance(result, expected_type)
+    if on_invalid.startswith("make_valid"):
+        assert result.is_valid
+
+
+def test_collection_extract_on_invalid_raise():
+    """Test that on_invalid='raise' raises ValueError for adjacent polygons."""
+    with pytest.raises(ValueError, match="Invalid MultiPolygon"):
+        pygeoops.collection_extract(
+            GeometryCollection(TOUCHING_POLYGONS), primitivetype=3, on_invalid="raise"
+        )
+
+
+def test_collection_extract_on_invalid_warn():
+    """Test that on_invalid='warn' issues a warning and returns the invalid geometry."""
+    with pytest.warns(UserWarning, match="Invalid MultiPolygon"):
+        result = pygeoops.collection_extract(
+            GeometryCollection(TOUCHING_POLYGONS), primitivetype=3, on_invalid="warn"
+        )
+    assert isinstance(result, MultiPolygon)
+    assert not result.is_valid
+
+
+def test_collection_extract_on_invalid_invalid_value():
+    """Test that an invalid on_invalid value raises ValueError."""
+    with pytest.raises(ValueError, match="Invalid value for on_invalid"):
+        pygeoops.collection_extract(
+            GeometryCollection(TOUCHING_POLYGONS),
+            primitivetype=3,
+            on_invalid=cast("Any", "invalid_value"),
+        )
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        # Touching polygons: merging them creates an invalid MultiPolygon
+        TOUCHING_POLYGONS,
+        # Contains a degenerate polygon that collapses to a line during
+        # make_valid. The line should be removed from the output.
+        list(MULTIPOLY_INVALID_1_COLLAPSING_LINE.geoms),
+    ],
+    ids=["adjacent", "collapsing"],
+)
+@pytest.mark.parametrize(
+    "on_invalid, expected_type",
+    [
+        ("geometrycollection", GeometryCollection),
+        ("keep", MultiPolygon),
+        # Both make_valid options are routed through collection_extract(
+        # primitivetype=3), so the output is always polygon-only
+        ("make_valid_linework", (Polygon, MultiPolygon)),
+        ("make_valid_structure", (Polygon, MultiPolygon)),
+    ],
+    ids=["geometrycollection", "keep", "make_valid_linework", "make_valid_structure"],
+)
+def test_collect_on_invalid(on_invalid, expected_type, parts):
+    """Test the on_invalid parameter of collect with invalid results."""
+    if on_invalid == "make_valid_structure" and not SHAPELY_GTE_2_1_0:
+        pytest.skip("make_valid_structure requires shapely >= 2.1")
+
+    result = pygeoops.collect(parts, on_invalid=on_invalid)
+
+    assert result is not None
+    assert isinstance(result, expected_type)
+    if on_invalid.startswith("make_valid"):
+        assert result.is_valid
+
+
+def test_collect_on_invalid_raise():
+    """Test that on_invalid='raise' raises ValueError for adjacent polygons."""
+    with pytest.raises(ValueError, match="Invalid MultiPolygon"):
+        pygeoops.collect(TOUCHING_POLYGONS, on_invalid="raise")
+
+
+def test_collect_on_invalid_warn():
+    """Test that on_invalid='warn' issues a warning and returns the invalid geometry."""
+    with pytest.warns(UserWarning, match="Invalid MultiPolygon"):
+        result = pygeoops.collect(TOUCHING_POLYGONS, on_invalid="warn")
+    assert isinstance(result, MultiPolygon)
+    assert not result.is_valid
+
+
+@pytest.mark.parametrize(
+    "on_invalid",
+    [
+        "geometrycollection",
+        "keep",
+        "make_valid_linework",
+        "make_valid_structure",
+        "warn",
+    ],
+)
+def test_collect_on_invalid_valid_input(on_invalid):
+    """Test that on_invalid has no effect when the result is valid."""
+    if on_invalid == "make_valid_structure" and not SHAPELY_GTE_2_1_0:
+        pytest.skip("make_valid_structure requires shapely >= 2.1")
+
+    box0_4 = shapely.box(0, 0, 4, 5)
+    box5_10 = shapely.box(5, 0, 10, 5)  # disjoint from box0_4
+
+    result = pygeoops.collect([box0_4, box5_10], on_invalid=on_invalid)
+    assert isinstance(result, MultiPolygon)
+    assert result.is_valid
+
+
+@pytest.mark.skipif(
+    SHAPELY_GTE_2_1_0,
+    reason="only relevant on shapely < 2.1",
+)
+def test_make_valid_structure_requires_shapely_2_1():
+    """make_valid_structure raises a clear error on shapely < 2.1."""
+    with pytest.raises(ValueError, match=re.escape("requires shapely >= 2.1")):
+        pygeoops.collect(TOUCHING_POLYGONS, on_invalid="make_valid_structure")
+
+    # make_valid_linework should still work (falls back to no-method call)
+    result = pygeoops.collect(TOUCHING_POLYGONS, on_invalid="make_valid_linework")
+    assert isinstance(result, (Polygon, MultiPolygon))
 
 
 def test_collection_extract_multi_consistency():
@@ -345,6 +501,7 @@ def test_collection_extract_multi_consistency():
 
 
 def test_empty():
+    """Test pygeoops.empty with various geometry types."""
     assert pygeoops.empty(None) is None
     assert pygeoops.empty(1) == Point()
     assert pygeoops.empty(2) == LineString()
@@ -363,6 +520,7 @@ def test_empty():
 
 @pytest.mark.filterwarnings("ignore:Deprecated")
 def test_explode():
+    """Test pygeoops.explode with various geometry types."""
     # Test dealing with None/empty input
     # ----------------------------------
     assert pygeoops.explode(None) is None
@@ -454,6 +612,7 @@ def test_format_short(geometry, expected):
 
 
 def test_get_parts_recursive():
+    """Test pygeoops.get_parts_recursive with various geometry types."""
     # Test None input
     assert pygeoops.get_parts_recursive(None) is None
 
@@ -499,11 +658,13 @@ def test_get_parts_recursive():
     ],
 )
 def test_get_primitivetype_id(test_id, input, expected_id):
+    """Test pygeoops.get_primitivetype_id with various inputs."""
     # Test for one geometry
     assert pygeoops.get_primitivetype_id(input) == expected_id
 
 
 def test_get_primitivetype_ids():
+    """Test get_primitivetype_ids with a list of various geometry types."""
     # Test with list of all different types
     input = [
         Point(),
