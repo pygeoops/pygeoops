@@ -48,14 +48,14 @@ def collect(
             polygons into a MultiPolygon (touching/overlapping rings make a
             MultiPolygon invalid). One of:
 
-            - "raise": Raise ValueError.
-            - "warn": Issue warning and return invalid geometry.
-            - "keep": Return invalid geometry as-is.
-            - "geometrycollection": Return GeometryCollection of the parts (the
-              default).
-            - "make_valid_linework": Apply shapely.make_valid with method="linework".
-            - "make_valid_structure": Apply shapely.make_valid with method="structure".
-              Requires shapely >= 2.1.
+              - "raise": Raise ValueError.
+              - "warn": Issue warning and return invalid geometry.
+              - "keep": Return invalid geometry as-is.
+              - "geometrycollection": Return GeometryCollection of the parts (the
+                default).
+              - "make_valid_linework": Apply shapely.make_valid with method="linework".
+              - "make_valid_structure": Apply shapely.make_valid with
+                method="structure". Requires shapely >= 2.1.
 
             .. versionadded:: 0.7.0
 
@@ -254,14 +254,14 @@ def collection_extract(
             polygons into a MultiPolygon (touching/overlapping rings make a
             MultiPolygon invalid). One of:
 
-            - "raise": Raise ValueError.
-            - "warn": Issue warning and return invalid geometry.
-            - "keep": Return invalid geometry as-is.
-            - "geometrycollection": Return GeometryCollection of the parts (the
-              default).
-            - "make_valid_linework": Apply shapely.make_valid with method="linework".
-            - "make_valid_structure": Apply shapely.make_valid with method="structure".
-              Requires shapely >= 2.1.
+              - "raise": Raise ValueError.
+              - "warn": Issue warning and return invalid geometry.
+              - "keep": Return invalid geometry as-is.
+              - "geometrycollection": Return GeometryCollection of the parts (the
+                default).
+              - "make_valid_linework": Apply shapely.make_valid with method="linework".
+              - "make_valid_structure": Apply shapely.make_valid with
+                method="structure". Requires shapely >= 2.1.
 
             .. versionadded:: 0.7.0
 
