@@ -47,7 +47,7 @@ build-backend = "setuptools.build_meta"
 version = {attr = "pygeoops.__version__"}
 
 [tool.setuptools]
-packages = ["pygeoops"]
+packages = ["pygeoops", "pygeoops.util"]
 
 [tool.ty.src]
 # docs/code excluded: documentation examples, keep type narrowing out of the

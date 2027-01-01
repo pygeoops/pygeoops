@@ -1,6 +1,5 @@
 import copy
 import math
-import sys
 import warnings
 from collections.abc import Iterable
 from typing import Any, Literal, get_args
@@ -15,6 +14,7 @@ from shapely.geometry.base import BaseGeometry, BaseMultipartGeometry
 import pygeoops
 from pygeoops._compat import SHAPELY_GTE_2_1_0
 from pygeoops._types import GeometryType, PrimitiveType, ZeroDimGeometryArray
+from pygeoops.util._exceptions import find_stack_level
 
 # Policy for handling invalid geometries that can be created when merging polygons
 # into a MultiPolygon (touching/overlapping rings make a MultiPolygon invalid).
@@ -32,26 +32,6 @@ def _validate_on_invalid(on_invalid: str) -> None:
     """Raise ValueError if on_invalid is not a supported policy."""
     if on_invalid not in get_args(OnInvalidType):
         raise ValueError(f"Invalid value for on_invalid: {on_invalid}")
-
-
-def _external_stacklevel() -> int:
-    """Return the stacklevel attributing a warning to the first frame outside pygeoops.
-
-    The number of frames between the warning and the caller depends on the call
-    path (collect vs collection_extract, single vs arraylike input, nested
-    geometrycollections), so a fixed stacklevel cannot point at the caller on all
-    paths. Walk the stack instead. Must be called from the frame that calls
-    warnings.warn.
-    """
-    frame = sys._getframe(1)
-    stacklevel = 1
-    while frame is not None:
-        module_name = frame.f_globals.get("__name__", "")
-        if not (module_name == "pygeoops" or module_name.startswith("pygeoops.")):
-            break
-        frame = frame.f_back
-        stacklevel += 1
-    return stacklevel
 
 
 def collect(
@@ -262,7 +242,7 @@ def _validate_multipolygon(
         warnings.warn(
             "Invalid MultiPolygon created (touching/overlapping rings), "
             "returning as-is. Use on_invalid to control this behaviour.",
-            stacklevel=_external_stacklevel(),
+            stacklevel=find_stack_level(),
         )
         return result
     elif on_invalid == "raise":

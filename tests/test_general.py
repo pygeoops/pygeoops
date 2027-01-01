@@ -461,6 +461,12 @@ def test_collection_extract_on_invalid_warn():
         )
     assert record.list[0].filename.endswith("test_general.py")
 
+    # Same for a nested geometrycollection, which adds even more stack frames
+    nested = GeometryCollection([GeometryCollection(TOUCHING_POLYGONS)])
+    with pytest.warns(UserWarning, match="Invalid MultiPolygon") as record:
+        pygeoops.collection_extract(nested, primitivetype=3, on_invalid="warn")
+    assert record.list[0].filename.endswith("test_general.py")
+
 
 def test_collection_extract_on_invalid_invalid_value():
     """Test that an invalid on_invalid value raises ValueError."""
