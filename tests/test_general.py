@@ -9,6 +9,7 @@ import pytest
 import shapely
 from shapely import (
     GeometryCollection,
+    LinearRing,
     LineString,
     MultiLineString,
     MultiPoint,
@@ -72,6 +73,23 @@ def test_collect():
     assert pygeoops.collect([line]) == line
     assert pygeoops.collect([line, line]) == MultiLineString([line, line])
 
+    # Test linear rings
+    # -----------------
+    # LinearRing is a LineString subclass, so rings collect as lines
+    ring = LinearRing([(0, 0), (1, 0), (1, 1), (0, 0)])
+    # A single ring is returned as-is
+    assert pygeoops.collect([ring]) == ring
+    # Multiple rings collect to a MultiLineString
+    assert pygeoops.collect([ring, ring]) == MultiLineString([ring, ring])
+    # Rings and linestrings mix
+    assert pygeoops.collect([ring, line]) == MultiLineString([ring, line])
+    # A ring combined with another primitivetype gives a GeometryCollection
+    assert pygeoops.collect([ring, point]) == GeometryCollection([ring, point])
+    # Empty rings are dropped like other empty geometries
+    assert pygeoops.collect([LinearRing(), ring]) == ring
+    # Only empty rings remain -> empty MultiLineString
+    assert pygeoops.collect([LinearRing(), LinearRing()]) == MultiLineString()
+
     # Test polygons
     # -------------
     poly01 = shapely.box(0, 0, 1, 1)
@@ -110,6 +128,15 @@ def test_collect():
     assert pygeoops.collect(np.array(line)) == line
     assert pygeoops.collect(np.array(multipoly)) == multipoly
 
+    # Test invalid input
+    # ------------------
+    with pytest.raises(ValueError, match="Invalid/unsupported geometry"):
+        pygeoops.collect([point, 5])
+    with pytest.raises(ValueError, match="Invalid/unsupported geometry"):
+        pygeoops.collect(5)
+    with pytest.raises(ValueError, match="Invalid/unsupported geometry"):
+        pygeoops.collect("foo")
+
 
 def test_collection_extract():
     """Base tests."""
@@ -127,6 +154,21 @@ def test_collection_extract():
     # Empty geometry input
     assert pygeoops.collection_extract(Polygon(), 3) == Polygon()
     assert pygeoops.collection_extract(Polygon(), 1) == Point()
+
+    # primitivetype=0 keeps all geometries, but returns a copy with the same return
+    # type as the other paths, so the result does not alias the input
+    input_list = [Point(0, 0), Point(1, 1)]
+    result = pygeoops.collection_extract(input_list, 0)
+    assert isinstance(result, np.ndarray)
+    assert result is not input_list
+    assert result.tolist() == input_list
+    # Same for GeoSeries input: a new GeoSeries with the same index and crs
+    gseries = gpd.GeoSeries(input_list, index=[5, 6], crs="epsg:4326")
+    result = pygeoops.collection_extract(gseries, 0)
+    assert isinstance(result, gpd.GeoSeries)
+    assert result is not gseries
+    assert result.index.tolist() == [5, 6]
+    assert result.crs == gseries.crs
 
     # Test dealing with points
     # ------------------------
@@ -165,6 +207,32 @@ def test_collection_extract():
     assert pygeoops.collection_extract(
         shapely.GeometryCollection(geometrycoll), 3
     ) == shapely.MultiPolygon([poly1, poly2, poly3])
+
+    # Test dealing with empty parts in a geometrycollection
+    # ------------------------------------------------------
+    # Empty parts are dropped before merging, like collect does: shapely cannot
+    # create multi-geometries with empty members. A single remaining part is
+    # returned as-is.
+    assert pygeoops.collection_extract(GeometryCollection([Point(), point]), 1) == point
+    assert (
+        pygeoops.collection_extract(GeometryCollection([Polygon(), poly1]), 3) == poly1
+    )
+    # An empty nested collection must not change the result
+    assert (
+        pygeoops.collection_extract(
+            GeometryCollection([GeometryCollection(), point]), 1
+        )
+        == point
+    )
+    # All parts empty -> empty multitype of the asked type (collection input)
+    assert (
+        pygeoops.collection_extract(GeometryCollection([Point(), Point()]), 1)
+        == MultiPoint()
+    )
+    assert (
+        pygeoops.collection_extract(GeometryCollection([Polygon(), Polygon()]), 3)
+        == MultiPolygon()
+    )
 
     # Test dealing with single element ndarray (0 dimension)
     # ------------------------------------------------------
@@ -268,6 +336,11 @@ def test_collection_extract_invalid_params():
         pygeoops.collection_extract(Point((0, 0)), primitivetype=None)
     with pytest.raises(ValueError, match="Invalid type for primitivetype"):
         pygeoops.collection_extract(Point((0, 0)), primitivetype="invalid")
+    # bool is a subclass of int, but is not a valid primitivetype
+    with pytest.raises(ValueError, match="Invalid type for primitivetype"):
+        pygeoops.collection_extract(Point((0, 0)), primitivetype=True)
+    with pytest.raises(ValueError, match="Invalid type for primitivetype"):
+        pygeoops.collection_extract(Point((0, 0)), primitivetype=False)
 
     # Test lists of different length for geometries vs. primitivetypes
     with pytest.raises(
@@ -371,12 +444,22 @@ def test_collection_extract_on_invalid_raise():
 
 def test_collection_extract_on_invalid_warn():
     """Test that on_invalid='warn' issues a warning and returns the invalid geometry."""
-    with pytest.warns(UserWarning, match="Invalid MultiPolygon"):
+    collection = GeometryCollection(TOUCHING_POLYGONS)
+    with pytest.warns(UserWarning, match="Invalid MultiPolygon") as record:
         result = pygeoops.collection_extract(
-            GeometryCollection(TOUCHING_POLYGONS), primitivetype=3, on_invalid="warn"
+            collection, primitivetype=3, on_invalid="warn"
         )
     assert isinstance(result, MultiPolygon)
     assert not result.is_valid
+    # The warning must point at the caller, not at pygeoops internals
+    assert record.list[0].filename.endswith("test_general.py")
+
+    # Same for the arraylike input path, which adds more stack frames
+    with pytest.warns(UserWarning, match="Invalid MultiPolygon") as record:
+        pygeoops.collection_extract(
+            np.array([collection], dtype=object), primitivetype=3, on_invalid="warn"
+        )
+    assert record.list[0].filename.endswith("test_general.py")
 
 
 def test_collection_extract_on_invalid_invalid_value():
@@ -385,6 +468,22 @@ def test_collection_extract_on_invalid_invalid_value():
         pygeoops.collection_extract(
             GeometryCollection(TOUCHING_POLYGONS),
             primitivetype=3,
+            on_invalid=cast("Any", "invalid_value"),
+        )
+
+    # The value must be validated even when no MultiPolygon is created
+    with pytest.raises(ValueError, match="Invalid value for on_invalid"):
+        pygeoops.collection_extract(
+            Point(0, 0), 1, on_invalid=cast("Any", "invalid_value")
+        )
+    with pytest.raises(ValueError, match="Invalid value for on_invalid"):
+        pygeoops.collection_extract(
+            np.array([Point(0, 0)]), 1, on_invalid=cast("Any", "invalid_value")
+        )
+    with pytest.raises(ValueError, match="Invalid value for on_invalid"):
+        pygeoops.collection_extract(
+            [Point(0, 0)],
+            primitivetype=[1],
             on_invalid=cast("Any", "invalid_value"),
         )
 
@@ -433,10 +532,23 @@ def test_collect_on_invalid_raise():
 
 def test_collect_on_invalid_warn():
     """Test that on_invalid='warn' issues a warning and returns the invalid geometry."""
-    with pytest.warns(UserWarning, match="Invalid MultiPolygon"):
+    with pytest.warns(UserWarning, match="Invalid MultiPolygon") as record:
         result = pygeoops.collect(TOUCHING_POLYGONS, on_invalid="warn")
     assert isinstance(result, MultiPolygon)
     assert not result.is_valid
+    # The warning must point at the caller, not at pygeoops internals
+    assert record.list[0].filename.endswith("test_general.py")
+
+
+def test_collect_on_invalid_invalid_value():
+    """Test that an invalid on_invalid value raises ValueError, also when no
+    MultiPolygon is created."""
+    with pytest.raises(ValueError, match="Invalid value for on_invalid"):
+        pygeoops.collect(TOUCHING_POLYGONS, on_invalid=cast("Any", "invalid_value"))
+    with pytest.raises(ValueError, match="Invalid value for on_invalid"):
+        pygeoops.collect(
+            [Point(0, 0), Point(1, 1)], on_invalid=cast("Any", "invalid_value")
+        )
 
 
 @pytest.mark.parametrize(
