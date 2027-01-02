@@ -2,7 +2,7 @@ import copy
 import math
 import warnings
 from collections.abc import Iterable
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 import numpy as np
 import pyproj
@@ -14,6 +14,7 @@ from shapely.geometry.base import BaseGeometry, BaseMultipartGeometry
 import pygeoops
 from pygeoops._compat import SHAPELY_GTE_2_1_0
 from pygeoops._types import GeometryType, PrimitiveType, ZeroDimGeometryArray
+from pygeoops.util._exceptions import find_stack_level
 
 # Policy for handling invalid geometries that can be created when merging polygons
 # into a MultiPolygon (touching/overlapping rings make a MultiPolygon invalid).
@@ -27,6 +28,12 @@ OnInvalidType = Literal[
 ]
 
 
+def _validate_on_invalid(on_invalid: str) -> None:
+    """Raise ValueError if on_invalid is not a supported policy."""
+    if on_invalid not in get_args(OnInvalidType):
+        raise ValueError(f"Invalid value for on_invalid: {on_invalid}")
+
+
 def collect(
     geometries, on_invalid: OnInvalidType = "geometrycollection"
 ) -> BaseGeometry | None:
@@ -36,11 +43,14 @@ def collect(
 
       - Elements in the list that are None or empty geometries are dropped.
       - If the list contains only Polygon's, returns a MultiPolygon.
+      - Linear Rings are treated as LineStrings.
       - If the list contains different types (and Multipolygon != Polygon!), returns a
         GeometryCollection.
       - If multiple polygons are extracted and they are adjacent or overlapping, the
         resulting MultiPolygon would be invalid. The `on_invalid` parameter
         determines what is returned in that case.
+      - `on_invalid` only applies to MultiPolygons created by merging parts; input
+        geometries are returned as-is, even when invalid.
 
     Args:
         geometries: Geometry or arraylike.
@@ -61,8 +71,8 @@ def collect(
 
     Raises:
         ValueError: Raises an exception if one of the input geometries is of an unknown
-            type, or if on_invalid is "raise" and an invalid MultiPolygon would be
-            created.
+            type, if on_invalid has an unknown value, or if on_invalid is "raise" and
+            an invalid MultiPolygon would be created.
 
     Returns:
         The result. For None input, the result is None. None is also returned if the
@@ -70,15 +80,23 @@ def collect(
         the list contains geometry values but all of them are empty, an empty geometry
         of the appropriate type is returned.
     """
+    _validate_on_invalid(on_invalid)
+
     # If geometry_list is None or no list, just return itself
     if geometries is None:
         return None
     geometries = _extract_0dim_ndarray(geometries)
     if not hasattr(geometries, "__len__"):
+        # A single geometry is returned as-is
+        if not isinstance(geometries, BaseGeometry):
+            raise ValueError(f"Invalid/unsupported geometry(type): {geometries}")
         return geometries
 
     # Drop None elements. If no geometry values remain at all, return None.
     geometries = [geom for geom in geometries if geom is not None]
+    for geom in geometries:
+        if not isinstance(geom, BaseGeometry):
+            raise ValueError(f"Invalid/unsupported geometry(type): {geom}")
     if len(geometries) == 0:
         return None
     elif len(geometries) == 1:
@@ -133,7 +151,12 @@ def _detect_collection_type(geometries) -> GeometryType:
             # as this is the only type that can contain Multi-types.
             return GeometryType.GEOMETRYCOLLECTION
 
-        geometrytype = GeometryType(geom.geom_type)
+        if isinstance(geom, shapely.LinearRing):
+            # LinearRing is a LineString subclass, but GeometryType has no
+            # LINEARRING member, so map it to LINESTRING.
+            geometrytype = GeometryType.LINESTRING
+        else:
+            geometrytype = GeometryType(geom.geom_type)
         if result_collection_type is None:
             # First element
             result_collection_type = geometrytype.to_multitype
@@ -219,7 +242,7 @@ def _validate_multipolygon(
         warnings.warn(
             "Invalid MultiPolygon created (touching/overlapping rings), "
             "returning as-is. Use on_invalid to control this behaviour.",
-            stacklevel=3,
+            stacklevel=find_stack_level(),
         )
         return result
     elif on_invalid == "raise":
@@ -233,7 +256,7 @@ def _validate_multipolygon(
 
 def collection_extract(
     geometry,
-    primitivetype: int | PrimitiveType | ArrayLike | None = None,
+    primitivetype: int | PrimitiveType | ArrayLike,
     on_invalid: OnInvalidType = "geometrycollection",
 ) -> BaseGeometry | NDArray[np.object_] | GeoSeries | None:
     """Extracts the parts from the input that comply with the type specified.
@@ -243,6 +266,7 @@ def collection_extract(
         - If multiple polygons are extracted and they are adjacent or overlapping, the
           resulting MultiPolygon would be invalid. The `on_invalid` parameter
           determines what is returned in that case.
+        - Empty parts within a geometrycollection are dropped before merging.
         - Empty multipart geometries of a kept type are returned as-is.
 
     Args:
@@ -267,8 +291,8 @@ def collection_extract(
 
     Raises:
         ValueError: If geometry is an unsupported geometry type, (a) primitivetype is
-            invalid, or on_invalid is "raise" and an invalid MultiPolygon would be
-            created.
+            invalid, on_invalid has an unknown value, or on_invalid is "raise" and an
+            invalid MultiPolygon would be created.
 
     Returns:
         Geometry or array of geometries containing only parts of the primitive type
@@ -277,6 +301,8 @@ def collection_extract(
         multitype for multi-type or collection input. For None input geometries, the
         result is also None.
     """
+    _validate_on_invalid(on_invalid)
+
     if geometry is None:
         return None
     geometry = _extract_0dim_ndarray(geometry)
@@ -284,6 +310,9 @@ def collection_extract(
     def to_primitivetype_id(pri_type) -> int:
         if isinstance(pri_type, PrimitiveType):
             pri_type = pri_type.value
+        elif isinstance(pri_type, bool):
+            # bool is a subclass of int, but True/False are not valid primitivetypes
+            raise ValueError(f"Invalid type for primitivetype: {type(pri_type)}")
         elif isinstance(pri_type, int | np.integer):
             if pri_type not in [0, 1, 2, 3]:
                 raise ValueError(f"Invalid value for primitivetype: {pri_type}")
@@ -315,9 +344,13 @@ def collection_extract(
         # One primitivetype for all geometries.
         primitivetype_id = to_primitivetype_id(primitivetype)
 
-        # If all geometry needs to be kept, just return the input
+        # If all geometry needs to be kept, return a copy of the input so the result
+        # does not alias it and has the same return type as the other paths
         if primitivetype_id == 0:
-            return geometry
+            result = np.array(geometry)
+            if isinstance(geometry, GeoSeries):
+                result = GeoSeries(result, index=geometry.index, crs=geometry.crs)
+            return result
 
         # Note: np.array already copies, so the input is not mutated below.
         result = np.array(geometry)
@@ -413,6 +446,7 @@ def _collection_extract_single(
     primitivetype_id: int,
     on_invalid: OnInvalidType = "geometrycollection",
 ) -> BaseGeometry | None:
+    """Extract parts of a single geometry matching the given primitive type."""
     if geometry is None:
         return None
     if primitivetype_id == 0:
@@ -433,52 +467,19 @@ def _collection_extract_single(
         if primitivetype_id == 3:
             return geometry
     elif isinstance(geometry, shapely.GeometryCollection):
-        # Extract the parts of the requested type: direct parts first, then the
-        # results extracted from nested geometrycollections. The type dispatch is
-        # hoisted out of the per-part recursion: only nested GeometryCollections
-        # are recursed into, direct parts are filtered with isinstance checks
-        # against the kept types.
-        direct = []
-        nested = []
-        keep_types = PrimitiveType(primitivetype_id).shapely_types
-        for geom in geometry.geoms:
-            if isinstance(geom, keep_types):
-                direct.append(geom)
-            elif isinstance(geom, shapely.GeometryCollection):
-                extracted = _collection_extract_single(
-                    geom, primitivetype_id=primitivetype_id, on_invalid=on_invalid
-                )
-                if extracted is not None:
-                    nested.append(extracted)
-            elif not isinstance(geom, BaseGeometry):
-                # Known geometry types of a non-kept primitivetype are skipped,
-                # like the recursive dispatch does; only non-geometry objects raise.
-                # Unreachable: GeometryCollection can only contain BaseGeometry objects
-                raise ValueError(  # pragma: no cover
-                    f"Invalid/unsupported geometry(type): {geom}"
-                )
-        results = direct + nested
+        parts = get_parts_recursive(geometry)
+        keep = (shapely.get_dimensions(parts) == primitivetype_id - 1) & (
+            ~shapely.is_empty(parts)
+        )
+        results = parts[keep]
 
         if len(results) == 0:
-            # No matching parts: collection input gives an empty multitype of the
-            # asked type.
+            # No matching parts: empty multitype of the asked type.
             return PrimitiveType(primitivetype_id).to_multitype.empty
         elif len(results) == 1:
             return results[0]
 
-        # Flatten multipart results so they can be merged into a single multigeometry.
-        # Note: deep nested GeometryCollections are flattened by the recursion above.
-        if any(isinstance(g, BaseMultipartGeometry) for g in results):
-            flattened = []
-            for g in results:
-                if isinstance(g, BaseMultipartGeometry):
-                    flattened.extend(g.geoms)
-                else:
-                    flattened.append(g)
-            results = flattened
-
         # Merge into a single multigeometry.
-        results = np.array(results, dtype=object)
         if primitivetype_id == 1:
             result = shapely.multipoints(results)
         elif primitivetype_id == 2:
@@ -493,9 +494,7 @@ def _collection_extract_single(
         assert isinstance(result, BaseGeometry)
         return result
     else:
-        # Unreachable: all shapely geometry types are handled by the isinstance
-        # checks above (Point, MultiPoint, LineString, MultiLineString, Polygon,
-        # MultiPolygon, GeometryCollection)
+        # Unreachable: all shapely geometry types are handled.
         raise ValueError(  # pragma: no cover
             f"Invalid/unsupported geometry(type): {geometry}"
         )
