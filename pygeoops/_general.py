@@ -266,10 +266,7 @@ def collection_extract(
         - If multiple polygons are extracted and they are adjacent or overlapping, the
           resulting MultiPolygon would be invalid. The `on_invalid` parameter
           determines what is returned in that case.
-        - `on_invalid` only applies to MultiPolygons created by merging parts; input
-          geometries are returned as-is, even when invalid.
-        - Empty parts within a geometrycollection are dropped before merging, like
-          `collect` does.
+        - Empty parts within a geometrycollection are dropped before merging.
         - Empty multipart geometries of a kept type are returned as-is.
 
     Args:
@@ -449,6 +446,7 @@ def _collection_extract_single(
     primitivetype_id: int,
     on_invalid: OnInvalidType = "geometrycollection",
 ) -> BaseGeometry | None:
+    """Extract parts of a single geometry matching the given primitive type."""
     if geometry is None:
         return None
     if primitivetype_id == 0:
@@ -469,58 +467,19 @@ def _collection_extract_single(
         if primitivetype_id == 3:
             return geometry
     elif isinstance(geometry, shapely.GeometryCollection):
-        # Extract the parts of the requested type: direct parts first, then the
-        # results extracted from nested geometrycollections. The type dispatch is
-        # hoisted out of the per-part recursion: only nested GeometryCollections
-        # are recursed into, direct parts are filtered with isinstance checks
-        # against the kept types.
-        direct = []
-        nested = []
-        keep_types = PrimitiveType(primitivetype_id).shapely_types
-        for geom in geometry.geoms:
-            if isinstance(geom, keep_types):
-                # Empty parts are dropped before merging, like in collect: shapely
-                # cannot create multi-geometries with empty members.
-                if not geom.is_empty:
-                    direct.append(geom)
-            elif isinstance(geom, shapely.GeometryCollection):
-                extracted = _collection_extract_single(
-                    geom, primitivetype_id=primitivetype_id, on_invalid=on_invalid
-                )
-                # Drop empty results as well, so an empty nested collection does
-                # not change the result. None is impossible here (parts of a
-                # geometrycollection are never None), but checked for safety.
-                if extracted is not None and not extracted.is_empty:
-                    nested.append(extracted)
-            elif not isinstance(geom, BaseGeometry):
-                # Known geometry types of a non-kept primitivetype are skipped,
-                # like the recursive dispatch does; only non-geometry objects raise.
-                # Unreachable: GeometryCollection can only contain BaseGeometry objects
-                raise ValueError(  # pragma: no cover
-                    f"Invalid/unsupported geometry(type): {geom}"
-                )
-        results = direct + nested
+        parts = get_parts_recursive(geometry)
+        keep = (shapely.get_dimensions(parts) == primitivetype_id - 1) & (
+            ~shapely.is_empty(parts)
+        )
+        results = parts[keep]
 
         if len(results) == 0:
-            # No matching parts: collection input gives an empty multitype of the
-            # asked type.
+            # No matching parts: empty multitype of the asked type.
             return PrimitiveType(primitivetype_id).to_multitype.empty
         elif len(results) == 1:
             return results[0]
 
-        # Flatten multipart results so they can be merged into a single multigeometry.
-        # Note: deep nested GeometryCollections are flattened by the recursion above.
-        if any(isinstance(g, BaseMultipartGeometry) for g in results):
-            flattened = []
-            for g in results:
-                if isinstance(g, BaseMultipartGeometry):
-                    flattened.extend(g.geoms)
-                else:
-                    flattened.append(g)
-            results = flattened
-
         # Merge into a single multigeometry.
-        results = np.array(results, dtype=object)
         if primitivetype_id == 1:
             result = shapely.multipoints(results)
         elif primitivetype_id == 2:
@@ -535,9 +494,7 @@ def _collection_extract_single(
         assert isinstance(result, BaseGeometry)
         return result
     else:
-        # Unreachable: all shapely geometry types are handled by the isinstance
-        # checks above (Point, MultiPoint, LineString, MultiLineString, Polygon,
-        # MultiPolygon, GeometryCollection)
+        # Unreachable: all shapely geometry types are handled.
         raise ValueError(  # pragma: no cover
             f"Invalid/unsupported geometry(type): {geometry}"
         )
